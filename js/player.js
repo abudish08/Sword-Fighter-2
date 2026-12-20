@@ -29,6 +29,8 @@ export const playerMethods = {
           coins: 25,
           pork: 10,
           goldenApples: 1,
+          diamondApples: 0,
+          riding: false,
           weapon: 'wooden_sword', // 'wooden_sword' or 'iron_sword' (Regular sword slot)
           hasFireClaymore: false, // Separate slot!
           activeMeleeSlot: 'sword', // 'sword' or 'fire_claymore'
@@ -387,13 +389,17 @@ export const playerMethods = {
 
       if (actor.hp <= 0) {
           actor.hp = actor.maxHp;
-          actor.x = 92 * TILE;
-          actor.y = 66 * TILE;
+          actor.riding = false;
+          const spawn = typeof this.getRespawnPoint === 'function'
+              ? this.getRespawnPoint()
+              : { x: 92 * TILE, y: 66 * TILE, label: 'Starting Meadow' };
+          actor.x = spawn.x;
+          actor.y = spawn.y;
           // Snap camera after respawn so smooth-follow doesn't lag across the map
           const cam = this.ensureCamState(actor.id || 'P1');
           cam.x = null;
           cam.y = null;
-          this.showToast(`💫 ${actor.id} fainted against ${sourceName}! Respawned at Starting Meadow with full Red Hearts.`);
+          this.showToast(`💫 ${actor.id} fainted against ${sourceName}! Respawned at ${spawn.label} with full Red Hearts.`);
           this.updateHUD();
       }
   },
@@ -450,6 +456,7 @@ export const playerMethods = {
           moveSpeed *= (actor.outfit === 'diver') ? 1.38 : 0.78;
       }
       if (actor.shielding) moveSpeed *= 0.55;
+      if (actor.riding) moveSpeed *= 8;
 
       actor.moving = false;
       if (dx !== 0 || dy !== 0) {

@@ -66,6 +66,8 @@ Installers / binaries land under `src-tauri/target/release/bundle/` (exact folde
 | Fish                | C            |
 | Eat Pork            | 9 or L       |
 | Golden Apple        | 0            |
+| Diamond Apple       | 4            |
+| Horse Song / Dismount | H          |
 | Equip Regular Sword | 1            |
 | Fire Claymore       | 2 or B       |
 | Wave Launcher       | V            |
@@ -85,6 +87,8 @@ Installers / binaries land under `src-tauri/target/release/bundle/` (exact folde
 | Fish           | R                      |
 | Eat Pork       | 2                      |
 | Golden Apple   | 3                      |
+| Diamond Apple  | 4                      |
+| Horse Song     | H                      |
 
 In 2P, Fire Claymore is **[B]** (not `2`, which is P2 pork). Inventory / quests / map / save stay shared.
 
@@ -98,6 +102,10 @@ In 2P, Fire Claymore is **[B]** (not `2`, which is P2 pork). Inventory / quests 
 - Multiple bosses with unique attack patterns
 - Quest system, fishing, art/dye shop with color mixing, inventory, and outfit switching
 - Fast-travel flags
+- Oakvale stable: buy a horse (800 coins), learn the Horse Song, ride 8× faster
+- House builder: bring Bram to old houses, then cook, buy fences/bed/chest, and fast travel home
+- Super-rare Diamond Apples from bosses (+3 hearts)
+- Final boss after every temple; beating him halves shop prices
 - 4 save slots (stored in browser localStorage)
 - Split-screen multiplayer
 - Hybrid audio: Kenney / artisticdude **CC0** samples + richer Web Audio chiptune BGM (Settings mute toggles still work)
