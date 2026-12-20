@@ -2,8 +2,8 @@
  * Horses, old-house building, diamond apples, and the final boss.
  * Mixed onto Game like the other method bags.
  * Art uses staged Sunnyside sheets (tileset cottages, fences, beds, crates,
- * Human NPCs). Procedural fillRect is only the fallback when a sheet is missing.
- * The pack has no horse sheet, so the horse stays a drawn stand-in.
+ * Human NPCs). The horse uses original CC0 strips in the Sunnyside palette.
+ * Procedural fillRect is only the fallback when a sheet is missing.
  */
 
 import { sfx, assets } from './assets.js';
@@ -1031,9 +1031,14 @@ export const homesteadMethods = {
     },
 
     drawHorse(ctx, horse) {
-        // Sunnyside World V2.1 has no horse sheet (animals are cow/pig/sheep/chicken/duck/bird).
+        const ridden = !!(this.player?.riding || this.player2?.riding);
         ctx.save();
         ctx.translate(Math.floor(horse.x), Math.floor(horse.y));
+        if (assets.drawHorseSprite(ctx, horse, ridden)) {
+            ctx.restore();
+            return;
+        }
+        // Procedural stand-in only when the horse sheets fail to load.
         ctx.fillStyle = 'rgba(0,0,0,0.28)';
         ctx.fillRect(-26, 16, 52, 7);
         const bob = horse.moving ? Math.floor(Math.sin(performance.now() / 70) * 2) : 0;

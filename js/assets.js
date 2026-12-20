@@ -374,6 +374,12 @@ export const CURATED_ASSETS = [
     { key: 'animal_bird', url: `${ASSET_ROOT}/Elements/Animals/spr_deco_bird_01_strip4.png`, frames: 4 },
     { key: 'animal_rabbit', url: assetUrl('public/assets/cc0/rabbit_strip4.png'), frames: 4 },
 
+    // Horse — original CC0 strips. Sunnyside / Kenney / existing CC0 have no horse or mount.
+    // assetUrl() keeps GitHub project Pages base (/Sword-Fighter-2/) correct.
+    { key: 'horse_idle', url: assetUrl('public/assets/cc0/horse_idle_strip4.png'), frames: 4 },
+    { key: 'horse_walk', url: assetUrl('public/assets/cc0/horse_walk_strip4.png'), frames: 4 },
+    { key: 'horse_ridden', url: assetUrl('public/assets/cc0/horse_ridden_strip4.png'), frames: 4 },
+
     // Bosses — dedicated CC0 idle strips (Sunnyside pack has no unique boss sheets).
     // assetUrl() keeps GitHub project Pages base (/Sword-Fighter-2/) correct.
     { key: 'boss_temple_idle', url: assetUrl('public/assets/cc0/boss_temple_idle_strip4.png'), frames: 4 },
@@ -1342,8 +1348,28 @@ export class AssetLoader {
     }
 
     /**
+     * Horse idle / walk / ridden strips. Missing sheet → false (procedural fallback).
+     * Sprites face right; flip when the horse faces left.
+     */
+    drawHorseSprite(ctx, horse, ridden = false) {
+        const moving = !!horse?.moving;
+        const key = ridden ? 'horse_ridden' : (moving ? 'horse_walk' : 'horse_idle');
+        if (!this.has(key)) return false;
+        const frames = this.getMeta(key)?.frames || 4;
+        const frame = (ridden && !moving)
+            ? 0
+            : Math.floor(performance.now() / (moving ? 90 : 180)) % frames;
+        const flipX = horse?.dir === 'left';
+        return this.drawCroppedStrip(ctx, key, frame, 0, 0, flipX, {
+            targetH: 42,
+            maxW: 54,
+            footPad: 16,
+        });
+    }
+
+    /**
      * Final boss: giant Sunnyside Human (idle / attack + sword tools), fire aura.
-     * Pack has no unique boss sheet and no horse sheet.
+     * Pack has no unique boss sheet.
      */
     drawFinalBossSprite(ctx, boss) {
         const swinging = boss && /sword|spear|laser/.test(String(boss.state || ''));

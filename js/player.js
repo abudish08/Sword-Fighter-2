@@ -707,6 +707,8 @@ export const playerMethods = {
   drawPlayerInWorld(ctx, p = this.player) {
       ctx.save();
       ctx.translate(Math.floor(p.x), Math.floor(p.y));
+      // Sit the rider on the saddled horse without changing world position.
+      if (p.riding) ctx.translate(0, -16);
       if (p.invulnTimer > 0 && Math.floor(performance.now() / 60) % 2 === 0) ctx.globalAlpha = 0.45;
 
       let baseRot = 0;

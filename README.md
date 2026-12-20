@@ -109,15 +109,15 @@ In 2P, Fire Claymore is **[B]** (not `2`, which is P2 pork). Inventory / quests 
 - 4 save slots (stored in browser localStorage)
 - Split-screen multiplayer
 - Hybrid audio: Kenney / artisticdude **CC0** samples + richer Web Audio chiptune BGM (Settings mute toggles still work)
-- Sunnyside World sprites where mapped (hero, enemies, animals/NPCs, biomes, UI, player houses, fences, beds, chests, final boss), with procedural `fillRect` fallback
+- Sunnyside World sprites where mapped (hero, enemies, animals/NPCs, biomes, UI, player houses, fences, beds, chests, horse, final boss), with procedural `fillRect` fallback
 
 ## Art assets (Sunnyside + free UI/SFX)
 
 Pack files live in `public/assets/sunnyside/`. On boot, `js/assets.js` loads a **curated slice** (see `CURATED_ASSETS`) with a progress bar. Missing images do not block play — draws fall back to the original blocky Canvas path.
 
-**Currently sprite-backed:** Human hero action set, Goblin→blob & Skeleton→snake, animals/NPCs/boss stand-ins, Oakvale/temple/ocean/volcano tiles + plant/foam/fire/glint/coracle deco, HUD tools (sword/rod/water/basket/…), Kenney CC0 chrome icons (gear/music/audio/save/home).
+**Currently sprite-backed:** Human hero action set, Goblin→blob & Skeleton→snake, animals/NPCs/boss stand-ins, horse (CC0 idle/walk/ridden strips), Oakvale/temple/ocean/volcano tiles + plant/foam/fire/glint/coracle deco, HUD tools (sword/rod/water/basket/…), Kenney CC0 chrome icons (gear/music/audio/save/home).
 
-**Still procedural / emoji gaps:** lava magma fill (no lava cell — fire VFX overlays it), diving outfit, most older village building roofs, horse (pack has no horse sheet), true bow/shield glyphs (emoji kept), pork chop / golden apple (crop/egg stand-ins). Player houses, the Oakvale stable front, fences, beds, and chests use Sunnyside tileset pieces and crates.
+**Still procedural / emoji gaps:** lava magma fill (no lava cell — fire VFX overlays it), diving outfit, most older village building roofs, true bow/shield glyphs (emoji kept), pork chop / golden apple (crop/egg stand-ins). Player houses, the Oakvale stable front, fences, beds, and chests use Sunnyside tileset pieces and crates. The horse uses original CC0 strips under `public/assets/cc0/` (idle, walk, ridden) because the staged packs have no horse; the block drawing is only the fallback if those sheets fail to load.
 
 **Free CC0 UI/SFX (attribution READMEs in-folder):**
 - `public/assets/kenney/` — Kenney Game Icons + Interface Sounds (+ UI RPG bars)
