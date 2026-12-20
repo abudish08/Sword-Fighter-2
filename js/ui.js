@@ -121,6 +121,7 @@ export const uiMethods = {
               player: JSON.parse(JSON.stringify(this.player)),
               player2: JSON.parse(JSON.stringify(this.player2)),
               dungeonProgress: JSON.parse(JSON.stringify(this.dungeonProgress)),
+              homesteadProgress: JSON.parse(JSON.stringify(this.homesteadProgress || {})),
               quests: JSON.parse(JSON.stringify(this.quests)),
               conqueredFlags: this.flags ? this.flags.map(f => f.conquered) : [],
               isMultiplayerSnapshot: !!this.isMultiplayer
@@ -365,6 +366,9 @@ export const uiMethods = {
           if (!Number.isFinite(this.player.hp)) this.player.hp = this.player.maxHp || 3;
           if (!Number.isFinite(this.player.maxHp)) this.player.maxHp = 3;
           if (!Number.isFinite(this.player.coins)) this.player.coins = 0;
+          if (!Number.isFinite(this.player.diamondApples)) this.player.diamondApples = 0;
+          this.player.riding = false;
+          this.player2.riding = false;
           if (!this.player.fish || typeof this.player.fish !== 'object') {
               this.player.fish = { salmon: 0, silver_fish: 0, trout: 0, bull_eye: 0 };
           }
@@ -373,6 +377,10 @@ export const uiMethods = {
           this.syncPlayer2Equipment();
           if (data.dungeonProgress && typeof data.dungeonProgress === 'object') {
               Object.assign(this.dungeonProgress, data.dungeonProgress);
+          }
+          if (data.homesteadProgress && typeof data.homesteadProgress === 'object') {
+              this.homesteadProgress = data.homesteadProgress;
+              this.ensureHomesteadProgress();
           }
           if (data.quests && typeof data.quests === 'object') {
               Object.assign(this.quests, data.quests);
@@ -819,11 +827,11 @@ export const uiMethods = {
       if (mode === 'full') {
           this.workbenchTarget = 'all';
           selectorBar.classList.remove('hidden');
-          document.getElementById('workbench-mode-title').textContent = 'FULL COLOR (HAT → TUNIC & STRAP → LEGS) — 15 COINS';
+          document.getElementById('workbench-mode-title').textContent = `FULL COLOR (HAT → TUNIC & STRAP → LEGS) — ${this.shopPrice(15)} COINS`;
       } else {
           this.workbenchTarget = mode;
           selectorBar.classList.add('hidden');
-          document.getElementById('workbench-mode-title').textContent = `SINGLE PIECE COLOR (${mode.toUpperCase()}) — 5 COINS`;
+          document.getElementById('workbench-mode-title').textContent = `SINGLE PIECE COLOR (${mode.toUpperCase()}) — ${this.shopPrice(5)} COINS`;
       }
 
       this.setWorkbenchTargetPiece(this.workbenchTarget);
@@ -952,7 +960,7 @@ export const uiMethods = {
   },
 
   proceedToArtConfirm() {
-      const cost = this.artMode === 'full' ? 15 : 5;
+      const cost = this.shopPrice(this.artMode === 'full' ? 15 : 5);
       document.getElementById('art-view-workbench').classList.add('hidden');
       document.getElementById('art-view-confirm').classList.remove('hidden');
       document.getElementById('art-confirm-message').textContent =
@@ -965,7 +973,7 @@ export const uiMethods = {
   },
 
   confirmArtPurchase() {
-      const cost = this.artMode === 'full' ? 15 : 5;
+      const cost = this.shopPrice(this.artMode === 'full' ? 15 : 5);
       if (this.player.coins < cost) {
           sfx.hurt();
           this.showToast(`🪙 Not enough coins! You need ${cost} coins. Catch fish and sell them at the Village Market!`);
@@ -1023,6 +1031,8 @@ export const uiMethods = {
           document.getElementById('inv-food-list').innerHTML = `
               <div>🥩 <strong>Pork:</strong> ${this.player.pork} (+1❤️)</div>
               <div>🍎 <strong>Golden Apples:</strong> ${this.player.goldenApples} (+1💛)</div>
+              <div>💎 <strong>Diamond Apples:</strong> ${this.player.diamondApples || 0} (+3❤️) [4]</div>
+              <div>🐴 <strong>Horse:</strong> ${this.homesteadProgress?.horseOwned ? 'Owned — [H] call, [Q] ride' : 'Buy at Oakvale stable (800 coins)'}</div>
               <div class="border-t border-slate-700 pt-1 mt-1 font-bold text-sky-300">Caught Fish: 🎣</div>
               <div>• Salmon ($15): ${f.salmon || 0} | Trout ($15): ${f.trout || 0}</div>
               <div>• Silver Fish ($20): ${f.silver_fish || 0} | Bull Eye ($20): ${f.bull_eye || 0}</div>
@@ -1103,6 +1113,7 @@ export const uiMethods = {
                   }
               </div>
           `).join('');
+          if (typeof this.refreshHouseMapButtons === 'function') this.refreshHouseMapButtons();
       }
   },
 
@@ -1167,16 +1178,33 @@ export const uiMethods = {
               };
           }
       }
+      if (this.homesteadProgress?.horseOwned && this.horse) {
+          const d = Math.hypot(this.horse.x - actor.x, this.horse.y - actor.y);
+          if (d < bestDist) {
+              bestDist = d;
+              best = {
+                  label: actor.riding ? 'Hop off horse' : 'Ride horse (8× speed)',
+                  onInteract: () => this.tryMountHorse(actor)
+              };
+          }
+      }
       return best;
   },
 
   interact(actor = this.player) {
       if (this.activePuzzle) return;
+      if (actor.riding && typeof this.tryMountHorse === 'function') {
+          const nearHorse = this.horse && Math.hypot(this.horse.x - actor.x, this.horse.y - actor.y) < 48;
+          if (nearHorse) {
+              this.tryMountHorse(actor);
+              return;
+          }
+      }
       const near = this.getNearestInteractable(actor);
       if (near && near.onInteract) {
           near.onInteract(near);
       } else {
-          this.showToast("🔍 Nothing nearby to inspect. Walk closer to a chest, pillar, villager, flag, or flower!");
+          this.showToast("🔍 Nothing nearby to inspect. Walk closer to a chest, pillar, villager, flag, horse, house, or flower!");
       }
   },
 
@@ -1298,6 +1326,8 @@ export const uiMethods = {
       document.getElementById('hud-coins').textContent = this.player.coins;
       document.getElementById('hud-pork').textContent = this.player.pork;
       document.getElementById('hud-gapples').textContent = this.player.goldenApples;
+      const dApple = document.getElementById('hud-dapples');
+      if (dApple) dApple.textContent = this.player.diamondApples || 0;
       document.getElementById('hud-arrows').textContent = this.player.arrows;
 
       // Keep 2P binding labels honest even if HUD refreshes mid-run
@@ -1374,7 +1404,9 @@ export const uiMethods = {
           <div class="${p.temple2BossDefeated ? 'line-through text-emerald-400' : 'text-sky-300'}">• T2 Gate: Crystal Obelisk</div>
           <div class="${p.fireBossDefeated ? 'line-through text-emerald-400' : 'text-orange-300'}">• East Volcano: 4 Obsidian Pillars & Fire Boss</div>
           <div class="${p.waterBossDefeated ? 'line-through text-emerald-400' : 'text-cyan-300'}">• West Ocean: Submarine & Water Boss</div>
+          <div class="${this.homesteadProgress?.finalBossDefeated ? 'line-through text-emerald-400' : (this.allTemplesComplete?.() ? 'text-rose-300' : 'text-slate-400')}">• Final Boss: after all temples (south of meadow)</div>
           <div class="border-t border-slate-700 my-1 pt-1 text-amber-300 font-bold">🏘️ VILLAGE QUESTS [J]</div>
+          <div class="${this.homesteadProgress?.horseOwned ? 'line-through text-emerald-400' : 'text-slate-200'}">• Buy a horse at the Oakvale stable (${this.shopPrice?.(800) ?? 800}🪙) · [H] song</div>
           ${Object.values(this.quests).map(q => `
               <div class="${q.status === 'completed' ? 'line-through text-emerald-400' : 'text-slate-200'}">• ${q.title}: ${q.current}/${q.target}</div>
           `).join('')}

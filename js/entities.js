@@ -240,6 +240,7 @@ export const entityMethods = {
               if (this.boss.hp <= 0) {
                   this.spawnKillPop(this.boss.x, this.boss.y);
                   this.handleBossVictory();
+                  if (typeof this.maybeDropDiamondApple === 'function') this.maybeDropDiamondApple(this.boss.x, this.boss.y);
               }
               if (isArrow) return true;
           }
@@ -266,6 +267,7 @@ export const entityMethods = {
                   this.spawnKillPop(this.temple2Boss.x, this.temple2Boss.y);
                   sfx.unlock();
                   this.showToast(`🏆 SECOND TEMPLE GUARDIAN DEFEATED! Drops x${mult}: +${60 * mult} Coins & +${1 * mult} Max Heart!`);
+                  if (typeof this.maybeDropDiamondApple === 'function') this.maybeDropDiamondApple(this.temple2Boss.x, this.temple2Boss.y);
                   this.saveCurrentWorld();
                   this.updateHUD();
                   this.updateQuestTracker();
@@ -293,6 +295,7 @@ export const entityMethods = {
                   if (this.fireBoss.hp <= 0) {
                       this.spawnKillPop(this.fireBoss.x, this.fireBoss.y);
                       this.handleFireBossVictory();
+                      if (typeof this.maybeDropDiamondApple === 'function') this.maybeDropDiamondApple(this.fireBoss.x, this.fireBoss.y);
                   }
               }
               return true;
@@ -318,9 +321,17 @@ export const entityMethods = {
                   if (this.waterBoss.hp <= 0) {
                       this.spawnKillPop(this.waterBoss.x, this.waterBoss.y);
                       this.handleWaterBossVictory();
+                      if (typeof this.maybeDropDiamondApple === 'function') this.maybeDropDiamondApple(this.waterBoss.x, this.waterBoss.y);
                   }
               }
               return false;
+          }
+      }
+
+      // 7. Final Boss
+      if (typeof this.damageFinalBoss === 'function') {
+          if (this.damageFinalBoss(hx, hy, radius, isArrow, attacker)) {
+              return true;
           }
       }
       return false;

@@ -20,6 +20,18 @@
 - Sunnyside World V2.1 `Elements/Animals/` has cow/pig/sheep/chicken/duck/bird only — no rabbit sheet.
 - Drawn at the same frame size as the farm-animal strips so `AssetLoader.drawAnimalSprite` can treat it like the others.
 
+## Horse strips (`horse_*_strip4.png`)
+
+- **Source:** Original 4-frame (32×32) side-view strips authored for Sword Fighter 2
+- **License:** CC0 1.0
+- Sunnyside World V2.1 `Elements/Animals/` has cow/pig/sheep/chicken/duck/bird only. Kenney staged files are UI and SFX. No horse or mount sheet was in the staged packs.
+- Palette and dark outline (`#262b44`) matched to the Sunnyside farm animals and fence browns.
+- Files:
+  - `horse_idle_strip4.png` — standing horse
+  - `horse_walk_strip4.png` — walk cycle
+  - `horse_ridden_strip4.png` — same walk with a saddle blanket
+- Loaded with `assetUrl()` in `CURATED_ASSETS`. Missing sheets fall back to the old block horse.
+
 ## Boss idle strips (`boss_*_idle_strip4.png`)
 
 - **Source:** Original 4-frame (48×48) idle strips authored for Sword Fighter 2

@@ -233,6 +233,15 @@
                     <div id="gapple-key-label" class="text-[11px] text-slate-300">[0] Eat</div>
                 </div>
             </button>
+
+            <!-- Diamond Apple -->
+            <button onclick="game.eatDiamondApple(game.player)" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border-2 border-cyan-300 px-2 py-1 transition" title="Super rare boss drop. Press [4] to eat for +3 hearts.">
+                <span class="text-lg">💎</span>
+                <div class="leading-tight text-left">
+                    <div class="text-xs font-bold text-cyan-200">D.Apple: <span id="hud-dapples">0</span></div>
+                    <div class="text-[11px] text-slate-300">[4] +3❤️</div>
+                </div>
+            </button>
         </div>
 
         <!-- Right: Inventory [I], Quest Log [J], Map [M], Settings -->
@@ -611,7 +620,18 @@
             </div>
         </div>
 
-        <!-- ==================== MODAL 8: SETTINGS (BGM, SFX, LANGUAGE) ==================== -->
+        <!-- ==================== MODAL 8: PLAYER HOUSE ==================== -->
+        <div id="house-modal" class="hidden absolute inset-0 bg-black/80 flex items-center justify-center p-4 z-30">
+            <div class="hd-panel w-full max-w-lg p-6">
+                <div class="flex justify-between items-center border-b border-amber-500/40 pb-2 mb-3">
+                    <h2 id="house-modal-title" class="title-font text-lg text-amber-400 font-bold">🏡 YOUR HOUSE</h2>
+                    <button onclick="game.closeHouseModal()" class="text-lg text-slate-400 hover:text-white">✕</button>
+                </div>
+                <div id="house-modal-body" class="text-sm text-slate-200"></div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 9: SETTINGS (BGM, SFX, LANGUAGE) ==================== -->
         <div id="settings-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
             <div class="hd-panel w-full max-w-md p-6">
                 <div class="flex justify-between items-center border-b border-amber-500/40 pb-2 mb-4">

@@ -8,6 +8,7 @@ import { TILE, MAP_W, MAP_H, WORLD_LIMIT, worldMethods } from './world.js';
 import { playerMethods } from './player.js';
 import { entityMethods } from './entities.js';
 import { uiMethods, I18N } from './ui.js';
+import { homesteadMethods } from './homestead.js';
 
 class Game {
     constructor() {
@@ -118,6 +119,8 @@ class Game {
             waterDoorOpened: false,
             waterBossDefeated: false
         };
+        this.homesteadProgress = null;
+        this.ensureHomesteadProgress();
 
         this.quests = {
             farming: {
@@ -216,6 +219,12 @@ class Game {
             } else if (code === 'Digit9' || code === 'KeyL') {
                 e.preventDefault();
                 this.eatPork(this.player);
+            } else if (code === 'Digit4' || code === 'Numpad4') {
+                e.preventDefault();
+                this.eatDiamondApple(this.player);
+            } else if (code === 'KeyH') {
+                e.preventDefault();
+                this.playHorseSong(this.player);
             }
 
             // PLAYER 2 CONTROLS (Left Screen in Multiplayer)
@@ -233,6 +242,12 @@ class Game {
                 } else if (code === 'Digit3' || code === 'Numpad3') {
                     e.preventDefault();
                     this.eatGoldenApple(this.player2);
+                } else if (code === 'Digit4' || code === 'Numpad4') {
+                    e.preventDefault();
+                    this.eatDiamondApple(this.player2);
+                } else if (code === 'KeyH') {
+                    e.preventDefault();
+                    this.playHorseSong(this.player2);
                 } else if (code === 'KeyF') {
                     e.preventDefault();
                     this.interact(this.player2);
@@ -283,6 +298,8 @@ class Game {
     update(dt) {
         if (!document.getElementById('title-screen').classList.contains('hidden')) return;
         if (this.activePuzzle) return;
+        const houseModal = document.getElementById('house-modal');
+        if (houseModal && !houseModal.classList.contains('hidden')) return;
 
         // Separate shields so co-op players don't force both heroes into block at once
         const p1Shield = !!(this.keys['ShiftLeft'] || this.keys['ShiftRight']);
@@ -310,6 +327,7 @@ class Game {
 
         // Farm crop growth stages (wheat / carrot / pumpkin / sunflower)
         if (typeof this.updateCrops === 'function') this.updateCrops(dt);
+        if (typeof this.updateHomestead === 'function') this.updateHomestead(dt);
 
         // Dynamic BGM / boss HUD — either hero can trigger shared world cues in co-op
         const tx1 = Math.floor(this.player.x / TILE);
@@ -324,7 +342,8 @@ class Game {
         const inWaterBossRoom = !this.dungeonProgress.waterBossDefeated && (
             heroInWaterBoss(tx1, ty1) || heroInWaterBoss(tx2, ty2)
         );
-        const inBossFight = (this.boss.active && !this.dungeonProgress.bossDefeated) || inFireBossRoom || inWaterBossRoom;
+        const inFinalBoss = !!(this.finalBoss && this.finalBoss.active && !this.homesteadProgress?.finalBossDefeated);
+        const inBossFight = (this.boss.active && !this.dungeonProgress.bossDefeated) || inFireBossRoom || inWaterBossRoom || inFinalBoss;
         const inVillage = (tx, ty) =>
             (tx >= 52 && tx <= 81 && ty >= 47 && ty <= 75) ||
             (tx >= 26 && tx <= 48 && ty >= 45 && ty <= 72);
@@ -335,6 +354,9 @@ class Game {
         } else if (inWaterBossRoom) {
             document.getElementById('boss-hud').classList.remove('hidden');
             this.updateBossHUD('🌊 ABYSSAL WATER BOSS (25 HEARTS)', this.waterBoss.hp, this.waterBoss.maxHp);
+        } else if (inFinalBoss) {
+            document.getElementById('boss-hud').classList.remove('hidden');
+            this.updateBossHUD('👑 FINAL BOSS (40 HEARTS)', this.finalBoss.hp, this.finalBoss.maxHp);
         } else if (!this.boss.active) {
             document.getElementById('boss-hud').classList.add('hidden');
         }
@@ -362,10 +384,18 @@ class Game {
             const drop = this.lootDrops[i];
             for (const h of activeHeroes) {
                 if (Math.hypot(drop.x - h.x, drop.y - h.y) < 30) {
-                    this.player.pork++;
-                    sfx.heal();
-                    this.spawnPickupCue(drop.x, drop.y, '#f472b6');
-                    this.addFloatingText(drop.x, drop.y - 8, "+1 🥩 Pork", "#f472b6", { scale: 1.2, life: 1.25 });
+                    if (drop.type === 'diamond_apple') {
+                        if (!Number.isFinite(this.player.diamondApples)) this.player.diamondApples = 0;
+                        this.player.diamondApples++;
+                        sfx.unlock();
+                        this.spawnPickupCue(drop.x, drop.y, '#67e8f9');
+                        this.addFloatingText(drop.x, drop.y - 8, "+1 💎 Diamond Apple", "#67e8f9", { scale: 1.2, life: 1.25 });
+                    } else {
+                        this.player.pork++;
+                        sfx.heal();
+                        this.spawnPickupCue(drop.x, drop.y, '#f472b6');
+                        this.addFloatingText(drop.x, drop.y - 8, "+1 🥩 Pork", "#f472b6", { scale: 1.2, life: 1.25 });
+                    }
                     this.lootDrops.splice(i, 1);
                     this.updateHUD();
                     break;
@@ -394,9 +424,12 @@ class Game {
             } else {
                 // Enemy projectiles (Small Fireballs = 0.5 heart; Water Boss Waves = 1.0 full heart!)
                 for (const h of activeHeroes) {
-                    const hitDist = p.projType === 'boss_wave' ? 32 : 20;
+                    const hitDist = (p.projType === 'boss_wave' || p.projType === 'final_wave') ? 32 : 20;
                     if (Math.hypot(p.x - h.x, p.y - h.y) < hitDist) {
-                        this.damagePlayer(p.dmg, p.projType === 'boss_wave' ? "Water Boss Wave" : "Fireball", h);
+                        const src = p.projType === 'boss_wave' ? "Water Boss Wave"
+                            : p.projType === 'final_wave' ? "Final Boss Wave"
+                            : "Fireball";
+                        this.damagePlayer(p.dmg, src, h);
                         this.projectiles.splice(i, 1);
                         break;
                     }
@@ -554,7 +587,7 @@ class Game {
     }
 }
 
-Object.assign(Game.prototype, worldMethods, playerMethods, entityMethods, uiMethods);
+Object.assign(Game.prototype, worldMethods, playerMethods, entityMethods, uiMethods, homesteadMethods);
 
 let game;
 

@@ -873,6 +873,8 @@ export const worldMethods = {
       animalCoords.forEach(([ax, ay], i) => {
           this.spawnAnimal(animalTypes[i % animalTypes.length], ax * TILE, ay * TILE);
       });
+
+      if (typeof this.setupHomesteadWorld === 'function') this.setupHomesteadWorld();
   },
 
   drawMinimap() {
@@ -944,7 +946,8 @@ export const worldMethods = {
       if (tx >= 134 && tx <= 152 && ty <= 42) return "🌊 Second Temple: Sunken Sanctum";
       if (ty <= 18 && tx >= 83 && tx <= 101) return "👹 Temple 1 Boss Chamber";
       if (ty <= 44 && tx >= 73 && tx <= 111) return "🏛️ Temple 1: Ancient Dungeon";
-      if (tx >= 52 && tx <= 81 && ty >= 47 && ty <= 75) return "🏘️ Oakvale Village";
+      if (tx >= 86 && tx <= 108 && ty >= 86 && ty <= 94) return "👑 Final Boss Lair";
+      if (tx >= 52 && tx <= 81 && ty >= 47 && ty <= 82) return "🏘️ Oakvale Village";
       if (tx >= 104 && tx <= 124 && ty >= 64 && ty <= 82) return "🎣 Crystal Fishing Lake";
       return "🟦 500,000x500,000 Pixel World";
   },
@@ -1376,8 +1379,15 @@ export const worldMethods = {
       // 4. Loot Drops (Sunnyside food/item icons when loaded)
       for (const drop of this.lootDrops) {
           const bob = Math.sin(performance.now() / 180 + drop.x) * 2;
-          const iconKind = drop.type === 'pork' ? 'pork' : (drop.type || 'egg');
-          if (!assets.drawItemIcon(ctx, iconKind, drop.x, drop.y + bob, 20)) {
+          const iconKind = drop.type === 'pork' ? 'pork' : (drop.type === 'diamond_apple' ? 'diamond_apple' : (drop.type || 'egg'));
+          if (drop.type === 'diamond_apple') {
+              ctx.fillStyle = '#67e8f9';
+              ctx.fillRect(drop.x - 8, drop.y - 8 + bob, 16, 16);
+              ctx.fillStyle = '#ecfeff';
+              ctx.fillRect(drop.x - 4, drop.y - 5 + bob, 6, 6);
+              ctx.fillStyle = '#0e7490';
+              ctx.fillRect(drop.x - 2, drop.y + 4 + bob, 4, 4);
+          } else if (!assets.drawItemIcon(ctx, iconKind, drop.x, drop.y + bob, 20)) {
               ctx.fillStyle = '#fb7185';
               ctx.fillRect(drop.x - 8, drop.y - 6 + bob, 16, 12);
               ctx.fillStyle = '#ffe4e6';
@@ -1420,6 +1430,9 @@ export const worldMethods = {
           this.drawWaterBoss(ctx);
       }
 
+      // 8b. Houses, horse, and final boss (Sunnyside stamps; procedural if a sheet is missing)
+      if (typeof this.drawHomestead === 'function') this.drawHomestead(ctx);
+
       // 9. Render Both Players in World
       this.drawPlayerInWorld(ctx, this.player);
       if (this.isMultiplayer) {
@@ -1442,10 +1455,10 @@ export const worldMethods = {
               ctx.fillRect(-8, -8, 16, 16);
               ctx.fillStyle = '#facc15';
               ctx.fillRect(-4, -4, 8, 8);
-          } else if (p.projType === 'boss_wave' || p.projType === 'player_wave') {
-              ctx.fillStyle = '#0284c7';
+          } else if (p.projType === 'boss_wave' || p.projType === 'player_wave' || p.projType === 'final_wave') {
+              ctx.fillStyle = p.projType === 'final_wave' ? '#7c3aed' : '#0284c7';
               ctx.fillRect(-24, -10, 48, 20);
-              ctx.fillStyle = '#bae6fd';
+              ctx.fillStyle = p.projType === 'final_wave' ? '#ddd6fe' : '#bae6fd';
               ctx.fillRect(-20, -6, 40, 6);
           } else {
               ctx.rotate(p.angle || 0);
@@ -1561,6 +1574,10 @@ export const worldMethods = {
   },
 
   drawDetailedBuilding(ctx, b) {
+      if (b.name === 'STABLE' && typeof this.drawStableFront === 'function') {
+          this.drawStableFront(ctx);
+          return;
+      }
       const x1 = b.x1 * TILE;
       const y1 = b.y1 * TILE;
       const w = (b.x2 - b.x1 + 1) * TILE;

@@ -66,6 +66,8 @@ Installers / binaries land under `src-tauri/target/release/bundle/` (exact folde
 | Fish                | C            |
 | Eat Pork            | 9 or L       |
 | Golden Apple        | 0            |
+| Diamond Apple       | 4            |
+| Horse Song / Dismount | H          |
 | Equip Regular Sword | 1            |
 | Fire Claymore       | 2 or B       |
 | Wave Launcher       | V            |
@@ -85,6 +87,8 @@ Installers / binaries land under `src-tauri/target/release/bundle/` (exact folde
 | Fish           | R                      |
 | Eat Pork       | 2                      |
 | Golden Apple   | 3                      |
+| Diamond Apple  | 4                      |
+| Horse Song     | H                      |
 
 In 2P, Fire Claymore is **[B]** (not `2`, which is P2 pork). Inventory / quests / map / save stay shared.
 
@@ -98,18 +102,22 @@ In 2P, Fire Claymore is **[B]** (not `2`, which is P2 pork). Inventory / quests 
 - Multiple bosses with unique attack patterns
 - Quest system, fishing, art/dye shop with color mixing, inventory, and outfit switching
 - Fast-travel flags
+- Oakvale stable: buy a horse (800 coins), learn the Horse Song, ride 8× faster
+- House builder: bring Bram to old houses, then cook, buy fences/bed/chest, and fast travel home
+- Super-rare Diamond Apples from bosses (+3 hearts)
+- Final boss after every temple; beating him halves shop prices
 - 4 save slots (stored in browser localStorage)
 - Split-screen multiplayer
 - Hybrid audio: Kenney / artisticdude **CC0** samples + richer Web Audio chiptune BGM (Settings mute toggles still work)
-- Sunnyside World sprites where mapped (hero, enemies, animals/NPCs, biomes, UI), with procedural `fillRect` fallback
+- Sunnyside World sprites where mapped (hero, enemies, animals/NPCs, biomes, UI, player houses, fences, beds, chests, horse, final boss), with procedural `fillRect` fallback
 
 ## Art assets (Sunnyside + free UI/SFX)
 
 Pack files live in `public/assets/sunnyside/`. On boot, `js/assets.js` loads a **curated slice** (see `CURATED_ASSETS`) with a progress bar. Missing images do not block play — draws fall back to the original blocky Canvas path.
 
-**Currently sprite-backed:** Human hero action set, Goblin→blob & Skeleton→snake, animals/NPCs/boss stand-ins, Oakvale/temple/ocean/volcano tiles + plant/foam/fire/glint/coracle deco, HUD tools (sword/rod/water/basket/…), Kenney CC0 chrome icons (gear/music/audio/save/home).
+**Currently sprite-backed:** Human hero action set, Goblin→blob & Skeleton→snake, animals/NPCs/boss stand-ins, horse (CC0 idle/walk/ridden strips), Oakvale/temple/ocean/volcano tiles + plant/foam/fire/glint/coracle deco, HUD tools (sword/rod/water/basket/…), Kenney CC0 chrome icons (gear/music/audio/save/home).
 
-**Still procedural / emoji gaps:** lava magma fill (no lava cell — fire VFX overlays it), diving outfit, most building roofs, true bow/shield glyphs (emoji kept), pork chop / golden apple (crop/egg stand-ins).
+**Still procedural / emoji gaps:** lava magma fill (no lava cell — fire VFX overlays it), diving outfit, most older village building roofs, true bow/shield glyphs (emoji kept), pork chop / golden apple (crop/egg stand-ins). Player houses, the Oakvale stable front, fences, beds, and chests use Sunnyside tileset pieces and crates. The horse uses original CC0 strips under `public/assets/cc0/` (idle, walk, ridden) because the staged packs have no horse; the block drawing is only the fallback if those sheets fail to load.
 
 **Free CC0 UI/SFX (attribution READMEs in-folder):**
 - `public/assets/kenney/` — Kenney Game Icons + Interface Sounds (+ UI RPG bars)

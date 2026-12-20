@@ -374,6 +374,12 @@ export const CURATED_ASSETS = [
     { key: 'animal_bird', url: `${ASSET_ROOT}/Elements/Animals/spr_deco_bird_01_strip4.png`, frames: 4 },
     { key: 'animal_rabbit', url: assetUrl('public/assets/cc0/rabbit_strip4.png'), frames: 4 },
 
+    // Horse — original CC0 strips. Sunnyside / Kenney / existing CC0 have no horse or mount.
+    // assetUrl() keeps GitHub project Pages base (/Sword-Fighter-2/) correct.
+    { key: 'horse_idle', url: assetUrl('public/assets/cc0/horse_idle_strip4.png'), frames: 4 },
+    { key: 'horse_walk', url: assetUrl('public/assets/cc0/horse_walk_strip4.png'), frames: 4 },
+    { key: 'horse_ridden', url: assetUrl('public/assets/cc0/horse_ridden_strip4.png'), frames: 4 },
+
     // Bosses — dedicated CC0 idle strips (Sunnyside pack has no unique boss sheets).
     // assetUrl() keeps GitHub project Pages base (/Sword-Fighter-2/) correct.
     { key: 'boss_temple_idle', url: assetUrl('public/assets/cc0/boss_temple_idle_strip4.png'), frames: 4 },
@@ -413,7 +419,12 @@ export const CURATED_ASSETS = [
     { key: 'item_rock', url: `${ASSET_ROOT}/Elements/Crops/rock.png` },
     { key: 'item_seeds', url: `${ASSET_ROOT}/Elements/Crops/seeds_generic.png` },
 
-    // Village / port props (pack has windmill + boat; house shells stay procedural)
+    // Builder Bram — Human hammering layers (filename keeps the pack typo "hamering")
+    { key: 'npc_hammer_base', url: `${ASSET_ROOT}/Characters/Human/HAMMERING/base_hamering_strip23.png`, frames: 23 },
+    { key: 'npc_hammer_hair', url: `${ASSET_ROOT}/Characters/Human/HAMMERING/shorthair_hamering_strip23.png`, frames: 23 },
+    { key: 'npc_hammer_tools', url: `${ASSET_ROOT}/Characters/Human/HAMMERING/tools_hamering_strip23.png`, frames: 23 },
+
+    // Village / port props (pack has windmill + boat; house pieces live on the 16px tileset)
     { key: 'prop_windmill', url: `${ASSET_ROOT}/Elements/Other/spr_deco_windmill_strip9.png`, frames: 9 },
     { key: 'prop_coracle', url: `${ASSET_ROOT}/Elements/Other/spr_deco_coracle_strip4.png`, frames: 4 },
     { key: 'prop_coracle_land', url: `${ASSET_ROOT}/Elements/Other/spr_deco_coracle_land.png` },
@@ -1052,6 +1063,17 @@ export class AssetLoader {
         return true;
     }
 
+    /**
+     * Blit a pixel rectangle from the 16px Sunnyside tileset.
+     * Used for multi-cell stamps (cottages, beds) that are not single atlas cells.
+     */
+    drawTilesetRect(ctx, sx, sy, sw, sh, dx, dy, dw, dh) {
+        const img = this.getImage('tileset_16');
+        if (!img) return false;
+        ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+        return true;
+    }
+
     drawImage(ctx, key, dx, dy, dw, dh) {
         const img = this.getImage(key);
         if (!img) return false;
@@ -1294,18 +1316,20 @@ export class AssetLoader {
      * Village NPCs: Human idle base + hair, coat/hair dyed from npc colors.
      */
     drawNpcSprite(ctx, npc) {
-        const baseKey = 'hero_idle_base';
-        const hairKey = 'hero_idle_hair_m';
+        const hammer = npc.anim === 'hammer' && this.has('npc_hammer_base');
+        const baseKey = hammer ? 'npc_hammer_base' : 'hero_idle_base';
+        const hairKey = hammer ? 'npc_hammer_hair' : 'hero_idle_hair_m';
         if (!this.has(baseKey)) return false;
-        const frames = this.getMeta(baseKey)?.frames || 9;
-        const frame = Math.floor(performance.now() / 160) % frames;
-        this.drawCroppedStrip(ctx, baseKey, frame, 0, 0, false, {
+        const frames = this.getMeta(baseKey)?.frames || (hammer ? 23 : 9);
+        const frame = Math.floor(performance.now() / (hammer ? 70 : 160)) % frames;
+        const drawOpts = {
             bodyColor: npc.coatColor || '#2563eb',
             legsColor: '#334155',
             targetH: 46,
             maxW: 36,
             footPad: 16,
-        });
+        };
+        this.drawCroppedStrip(ctx, baseKey, frame, 0, 0, false, drawOpts);
         this.drawCroppedStrip(ctx, hairKey, frame, 0, 0, false, {
             hairColor: npc.hairColor || '#78350f',
             mode: 'hair',
@@ -1313,6 +1337,77 @@ export class AssetLoader {
             maxW: 36,
             footPad: 16,
         });
+        if (hammer && this.has('npc_hammer_tools')) {
+            this.drawCroppedStrip(ctx, 'npc_hammer_tools', frame, 0, 0, false, {
+                targetH: 46,
+                maxW: 36,
+                footPad: 16,
+            });
+        }
+        return true;
+    }
+
+    /**
+     * Horse idle / walk / ridden strips. Missing sheet → false (procedural fallback).
+     * Sprites face right; flip when the horse faces left.
+     */
+    drawHorseSprite(ctx, horse, ridden = false) {
+        const moving = !!horse?.moving;
+        const key = ridden ? 'horse_ridden' : (moving ? 'horse_walk' : 'horse_idle');
+        if (!this.has(key)) return false;
+        const frames = this.getMeta(key)?.frames || 4;
+        const frame = (ridden && !moving)
+            ? 0
+            : Math.floor(performance.now() / (moving ? 90 : 180)) % frames;
+        const flipX = horse?.dir === 'left';
+        return this.drawCroppedStrip(ctx, key, frame, 0, 0, flipX, {
+            targetH: 42,
+            maxW: 54,
+            footPad: 16,
+        });
+    }
+
+    /**
+     * Final boss: giant Sunnyside Human (idle / attack + sword tools), fire aura.
+     * Pack has no unique boss sheet.
+     */
+    drawFinalBossSprite(ctx, boss) {
+        const swinging = boss && /sword|spear|laser/.test(String(boss.state || ''));
+        const baseKey = swinging && this.has('hero_attack_base') ? 'hero_attack_base' : 'hero_idle_base';
+        const hairKey = swinging && this.has('hero_attack_hair_m') ? 'hero_attack_hair_m' : 'hero_idle_hair_m';
+        const toolsKey = swinging && this.has('hero_attack_tools') ? 'hero_attack_tools' : null;
+        if (!this.has(baseKey)) return false;
+        const frames = this.getMeta(baseKey)?.frames || 9;
+        const frame = Math.floor(performance.now() / (swinging ? 70 : 120)) % frames;
+        const targetH = 156;
+        const maxW = 150;
+        this._drawBossAura(ctx, 'fire', 150, 170);
+        this.drawCroppedStrip(ctx, baseKey, frame, 0, 0, false, {
+            bodyColor: '#f43f5e',
+            legsColor: '#fb923c',
+            targetH,
+            maxW,
+            footPad: 24,
+        });
+        if (this.has(hairKey)) {
+            this.drawCroppedStrip(ctx, hairKey, frame, 0, 0, false, {
+                hairColor: '#fbbf24',
+                mode: 'hair',
+                targetH,
+                maxW,
+                footPad: 24,
+            });
+        }
+        if (toolsKey) {
+            this.drawCroppedStrip(ctx, toolsKey, frame, 0, 0, false, {
+                targetH,
+                maxW,
+                footPad: 24,
+            });
+        }
+        if (this.has('ui_sword')) {
+            this.drawImage(ctx, 'ui_sword', 36, -96, 52, 118);
+        }
         return true;
     }
 
