@@ -1430,7 +1430,7 @@ export const worldMethods = {
           this.drawWaterBoss(ctx);
       }
 
-      // 8b. Houses, horse, and final boss (procedural)
+      // 8b. Houses, horse, and final boss (Sunnyside stamps; procedural if a sheet is missing)
       if (typeof this.drawHomestead === 'function') this.drawHomestead(ctx);
 
       // 9. Render Both Players in World
@@ -1574,6 +1574,10 @@ export const worldMethods = {
   },
 
   drawDetailedBuilding(ctx, b) {
+      if (b.name === 'STABLE' && typeof this.drawStableFront === 'function') {
+          this.drawStableFront(ctx);
+          return;
+      }
       const x1 = b.x1 * TILE;
       const y1 = b.y1 * TILE;
       const w = (b.x2 - b.x1 + 1) * TILE;

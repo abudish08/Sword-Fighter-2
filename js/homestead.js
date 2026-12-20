@@ -1,11 +1,29 @@
 /**
  * Horses, old-house building, diamond apples, and the final boss.
- * Mixed onto Game like the other method bags. Art is procedural
- * fillRect (same 1980s cube style); no extra asset downloads.
+ * Mixed onto Game like the other method bags.
+ * Art uses staged Sunnyside sheets (tileset cottages, fences, beds, crates,
+ * Human NPCs). Procedural fillRect is only the fallback when a sheet is missing.
+ * The pack has no horse sheet, so the horse stays a drawn stand-in.
  */
 
-import { sfx } from './assets.js';
+import { sfx, assets } from './assets.js';
 import { TILE, T_WOOD_FLOOR, T_WALL } from './world.js';
+
+/** Pixel stamps on spr_tileset_sunnysideworld_16px.png (hand-picked). */
+export const SUNNYSIDE_STAMPS = {
+    houseBlue: { sx: 520, sy: 149, sw: 32, sh: 75 },
+    houseGreen: { sx: 520, sy: 277, sw: 32, sh: 75 },
+    houseOrange: { sx: 520, sy: 405, sw: 32, sh: 75 },
+    bed: { sx: 624, sy: 536, sw: 16, sh: 40 },
+};
+
+const HOUSE_STAMP_BY_ID = {
+    old_meadow: 'houseOrange',
+    old_coral: 'houseBlue',
+    old_lake: 'houseGreen',
+    old_east: 'houseOrange',
+    old_north: 'houseBlue',
+};
 
 export const HORSE_PRICE = 800;
 export const FENCE_PRICE = 50;
@@ -108,6 +126,8 @@ export const homesteadMethods = {
         const bram = this.npcs.find((n) => n.id === 'npc_carpenter');
         if (bram) {
             bram.role = 'House Builder';
+            bram.anim = 'hammer';
+            bram.coatColor = '#b45309';
             bram.onTalk = () => this.talkHouseBuilder();
         }
 
@@ -860,6 +880,72 @@ export const homesteadMethods = {
         this.updateQuestTracker();
     },
 
+    stampSunnyside(ctx, stamp, dx, dy, dw, dh) {
+        if (!stamp) return false;
+        return assets.drawTilesetRect(ctx, stamp.sx, stamp.sy, stamp.sw, stamp.sh, dx, dy, dw, dh);
+    },
+
+    drawSunnysideFenceYard(ctx, x, y) {
+        const left = x - TILE * 2.4;
+        const top = y - TILE * 2.2;
+        const width = TILE * 5.2;
+        const height = TILE * 4.8;
+        const cell = 28;
+        let drew = false;
+        for (let px = left; px < left + width - 8; px += cell - 4) {
+            drew = assets.drawAtlasCell(ctx, 41, 2, px, top - 6, cell) || drew;
+            drew = assets.drawAtlasCell(ctx, 41, 2, px, top + height - 16, cell) || drew;
+        }
+        for (let py = top; py < top + height - 8; py += cell - 6) {
+            drew = assets.drawAtlasCell(ctx, 37, 2, left - 4, py, cell) || drew;
+            drew = assets.drawAtlasCell(ctx, 37, 2, left + width - 18, py, cell) || drew;
+        }
+        return drew;
+    },
+
+    drawStableFront(ctx) {
+        const stable = (this.buildings || []).find((b) => b.name === 'STABLE');
+        if (!stable) return;
+        const x1 = stable.x1 * TILE;
+        const y1 = stable.y1 * TILE;
+        const w = (stable.x2 - stable.x1 + 1) * TILE;
+        const h = (stable.y2 - stable.y1 + 1) * TILE;
+        // Cover the blocky stable shell with grass, then a Sunnyside cottage and fence.
+        let covered = false;
+        for (let ty = stable.y1 - 1; ty <= stable.y2; ty++) {
+            for (let tx = stable.x1 - 1; tx <= stable.x2 + 1; tx++) {
+                covered = assets.drawTile(ctx, 'grassA', tx * TILE, ty * TILE, TILE, tx + ty) || covered;
+            }
+        }
+        const stamp = SUNNYSIDE_STAMPS.houseOrange;
+        const dw = 118;
+        const dh = Math.round(dw * stamp.sh / stamp.sw);
+        const dx = x1 + w / 2 - dw / 2;
+        const dy = y1 + h - dh + 8;
+        if (!this.stampSunnyside(ctx, stamp, dx, dy, dw, dh)) {
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(x1 - 6, y1 - 10, w + 12, 34);
+            ctx.fillStyle = '#7c2d12';
+            ctx.fillRect(x1, y1 + 20, w, h - 20);
+        }
+        for (let px = x1 - 8; px < x1 + w; px += 26) {
+            assets.drawAtlasCell(ctx, 41, 2, px, y1 + h - 10, 28);
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x1 + w / 2 - 58, y1 - 4, 116, 20);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x1 + w / 2 - 58, y1 - 4, 116, 20);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 14px VT323';
+        ctx.textAlign = 'center';
+        ctx.fillText('STABLE', x1 + w / 2, y1 + 11);
+        ctx.textAlign = 'left';
+        if (!covered) {
+            // Grass sheet missing: leave the procedural stable visible underneath.
+        }
+    },
+
     drawHomestead(ctx) {
         this.ensureHomesteadProgress();
         const hp = this.homesteadProgress;
@@ -867,29 +953,33 @@ export const homesteadMethods = {
             const st = hp.houses[def.id];
             const x = def.x * TILE;
             const y = def.y * TILE;
+            const stamp = SUNNYSIDE_STAMPS[HOUSE_STAMP_BY_ID[def.id] || 'houseOrange'];
+            const dw = st.built ? 96 : 78;
+            const dh = Math.round(dw * stamp.sh / stamp.sw);
+            const dx = x + TILE / 2 - dw / 2;
+            const dy = y + TILE - dh + 6;
             ctx.save();
             if (!st.built) {
-                ctx.fillStyle = '#57534e';
-                ctx.fillRect(x - 8, y + 10, 60, 28);
-                ctx.fillStyle = '#44403c';
-                ctx.fillRect(x - 4, y - 6, 18, 22);
-                ctx.fillRect(x + 30, y - 2, 16, 18);
-                ctx.fillStyle = '#78716c';
-                ctx.fillRect(x + 8, y + 4, 28, 10);
+                ctx.globalAlpha = 0.62;
+                const ruined = this.stampSunnyside(ctx, stamp, dx, dy, dw, dh);
+                ctx.globalAlpha = 1;
+                if (!ruined) {
+                    ctx.fillStyle = '#57534e';
+                    ctx.fillRect(x - 8, y + 10, 60, 28);
+                    ctx.fillStyle = '#44403c';
+                    ctx.fillRect(x - 4, y - 6, 18, 22);
+                    ctx.fillRect(x + 30, y - 2, 16, 18);
+                    ctx.fillStyle = '#78716c';
+                    ctx.fillRect(x + 8, y + 4, 28, 10);
+                } else {
+                    assets.drawAtlasCell(ctx, 37, 3, x - 18, y + 8, 26);
+                    assets.drawCrate(ctx, x + 46, y + 28, false);
+                }
                 ctx.fillStyle = '#fbbf24';
                 ctx.font = 'bold 12px VT323';
-                ctx.fillText('OLD HOUSE', x - 6, y - 12);
+                ctx.fillText('OLD HOUSE', dx, dy - 4);
             } else {
-                ctx.fillStyle = '#7c2d12';
-                ctx.fillRect(x - 10, y + 8, 68, 32);
-                ctx.fillStyle = '#b45309';
-                ctx.fillRect(x - 14, y - 16, 76, 28);
-                ctx.fillStyle = '#fef3c7';
-                ctx.fillRect(x + 8, y + 16, 12, 12);
-                ctx.fillRect(x + 30, y + 16, 12, 12);
-                ctx.fillStyle = '#1c1917';
-                ctx.fillRect(x + 20, y + 24, 12, 16);
-                if (st.fences) {
+                if (st.fences && !this.drawSunnysideFenceYard(ctx, x, y)) {
                     ctx.strokeStyle = '#d6d3d1';
                     ctx.lineWidth = 3;
                     ctx.strokeRect(x - TILE * 2.4, y - TILE * 2.2, TILE * 5.2, TILE * 4.8);
@@ -898,13 +988,27 @@ export const homesteadMethods = {
                         ctx.fillRect(x - TILE * 2.4 + i * 18, y - TILE * 2.2, 4, 10);
                     }
                 }
-                if (st.bed) {
-                    ctx.fillStyle = '#1d4ed8';
-                    ctx.fillRect(x - 28, y + 28, 18, 10);
-                    ctx.fillStyle = '#f8fafc';
-                    ctx.fillRect(x - 28, y + 26, 8, 6);
+                if (!this.stampSunnyside(ctx, stamp, dx, dy, dw, dh)) {
+                    ctx.fillStyle = '#7c2d12';
+                    ctx.fillRect(x - 10, y + 8, 68, 32);
+                    ctx.fillStyle = '#b45309';
+                    ctx.fillRect(x - 14, y - 16, 76, 28);
+                    ctx.fillStyle = '#fef3c7';
+                    ctx.fillRect(x + 8, y + 16, 12, 12);
+                    ctx.fillRect(x + 30, y + 16, 12, 12);
+                    ctx.fillStyle = '#1c1917';
+                    ctx.fillRect(x + 20, y + 24, 12, 16);
                 }
-                if (st.chest) {
+                if (st.bed) {
+                    const bed = SUNNYSIDE_STAMPS.bed;
+                    if (!this.stampSunnyside(ctx, bed, x - 36, y + 18, 28, 52)) {
+                        ctx.fillStyle = '#1d4ed8';
+                        ctx.fillRect(x - 28, y + 28, 18, 10);
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.fillRect(x - 28, y + 26, 8, 6);
+                    }
+                }
+                if (st.chest && !assets.drawCrate(ctx, x + 62, y + 30, true)) {
                     ctx.fillStyle = '#a16207';
                     ctx.fillRect(x + 52, y + 26, 16, 12);
                     ctx.fillStyle = '#facc15';
@@ -912,7 +1016,7 @@ export const homesteadMethods = {
                 }
                 ctx.fillStyle = '#86efac';
                 ctx.font = 'bold 12px VT323';
-                ctx.fillText(hp.bedHouseId === def.id ? 'HOME ★' : 'YOUR HOUSE', x - 8, y - 22);
+                ctx.fillText(hp.bedHouseId === def.id ? 'HOME ★' : 'YOUR HOUSE', dx, dy - 6);
             }
             ctx.restore();
         }
@@ -927,25 +1031,30 @@ export const homesteadMethods = {
     },
 
     drawHorse(ctx, horse) {
+        // Sunnyside World V2.1 has no horse sheet (animals are cow/pig/sheep/chicken/duck/bird).
         ctx.save();
         ctx.translate(Math.floor(horse.x), Math.floor(horse.y));
         ctx.fillStyle = 'rgba(0,0,0,0.28)';
-        ctx.fillRect(-18, 12, 36, 6);
+        ctx.fillRect(-26, 16, 52, 7);
         const bob = horse.moving ? Math.floor(Math.sin(performance.now() / 70) * 2) : 0;
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(-16, -4 + bob, 30, 14);
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(10, -12 + bob, 12, 12);
-        ctx.fillRect(-18, -10 + bob, 8, 8);
-        ctx.fillStyle = '#451a03';
-        ctx.fillRect(-12, 10 + bob, 5, 8);
-        ctx.fillRect(6, 10 + bob, 5, 8);
-        ctx.fillStyle = '#fef3c7';
-        ctx.fillRect(16, -8 + bob, 3, 3);
+        ctx.fillStyle = '#c47a3a';
+        ctx.fillRect(-24, -6 + bob, 44, 20);
+        ctx.fillStyle = '#8a4b24';
+        ctx.fillRect(14, -20 + bob, 16, 20);
+        ctx.fillRect(26, -12 + bob, 8, 8);
+        ctx.fillRect(-28, -16 + bob, 10, 12);
+        ctx.fillStyle = '#5c3314';
+        ctx.fillRect(-20, -22 + bob, 16, 7);
+        ctx.fillRect(-16, 14 + bob, 6, 12);
+        ctx.fillRect(-4, 14 + bob, 6, 12);
+        ctx.fillRect(8, 14 + bob, 6, 12);
+        ctx.fillRect(18, 14 + bob, 6, 12);
+        ctx.fillStyle = '#f4efe6';
+        ctx.fillRect(24, -14 + bob, 4, 4);
         ctx.fillStyle = '#fbbf24';
         ctx.font = 'bold 12px VT323';
         ctx.textAlign = 'center';
-        ctx.fillText('HORSE', 0, -20);
+        ctx.fillText('HORSE', 0, -28);
         ctx.restore();
     },
 
@@ -976,14 +1085,27 @@ export const homesteadMethods = {
         if (b.state === 'sword_windup' || b.state === 'sword_swing') {
             ctx.save();
             ctx.rotate(b.claymoreAngle);
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(28, -10, 110, 20);
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(20, -18, 14, 36);
+            if (assets.has('ui_sword')) {
+                ctx.drawImage(assets.getImage('ui_sword'), 24, -48, 36, 120);
+            } else {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(28, -10, 110, 20);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(20, -18, 14, 36);
+            }
             ctx.restore();
         }
 
         const flash = b.invuln > 0 && Math.floor(performance.now() / 50) % 2 === 0;
+        if (!flash && assets.drawFinalBossSprite(ctx, b)) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-48, -176, 96, 8);
+            ctx.fillStyle = '#fb7185';
+            ctx.fillRect(-48, -176, Math.floor(96 * (b.hp / b.maxHp)), 8);
+            ctx.restore();
+            return;
+        }
+
         ctx.fillStyle = flash ? '#ffffff' : '#1e1b4b';
         ctx.fillRect(-52, -58, 104, 96);
         ctx.strokeStyle = '#f43f5e';
