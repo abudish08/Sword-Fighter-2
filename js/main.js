@@ -9,6 +9,7 @@ import { playerMethods } from './player.js';
 import { entityMethods } from './entities.js';
 import { uiMethods, I18N } from './ui.js';
 import { homesteadMethods } from './homestead.js';
+import { lateTempleMethods } from './lateTemples.js';
 
 class Game {
     constructor() {
@@ -95,6 +96,25 @@ class Game {
             waterClues: { w1, w2 },
             waterTempleCode: `${wd1}${wd2}${wd3}${wd4}`
         };
+
+        const jA = Math.floor(Math.random() * 4) + 3;
+        const jB = Math.floor(Math.random() * 3) + 2;
+        const jC = Math.floor(Math.random() * 5) + 4;
+        const jD = Math.floor(Math.random() * 4) + 1;
+        const jd1 = (jA + jB) % 10;
+        const jd2 = (jC - jD);
+        const jd3 = (jB * 2) % 10;
+        const jd4 = (jd1 + jd2) % 10;
+        const pX = Math.floor(Math.random() * 4) + 2;
+        const pY = Math.floor(Math.random() * 4) + 3;
+        const pd1 = (pX * 2) % 10;
+        const pd2 = (pY + 2) % 10;
+        const pd3 = Math.abs(pY - pX);
+        const pd4 = (pd1 + pd3) % 10;
+        this.codes.jungleClues = { jA, jB, jC, jD };
+        this.codes.jungleTempleCode = `${jd1}${jd2}${jd3}${jd4}`;
+        this.codes.pyramidClues = { pX, pY };
+        this.codes.pyramidTempleCode = `${pd1}${pd2}${pd3}${pd4}`;
         this.codes.westSum = this.codes.westA + this.codes.westB;
         this.codes.eastSum = this.codes.eastA + this.codes.eastB;
         this.codes.bossCode = `${this.codes.westSum}${this.codes.eastSum}${this.codes.centerNum}`;
@@ -117,7 +137,13 @@ class Game {
             fireBossDefeated: false,
             divingGearClaimed: false,
             waterDoorOpened: false,
-            waterBossDefeated: false
+            waterBossDefeated: false,
+            jungleDoorOpened: false,
+            jungleBossDefeated: false,
+            jungleCelebrationPending: false,
+            jungleCelebrationDone: false,
+            pyramidDoorOpened: false,
+            mummyBossDefeated: false
         };
         this.homesteadProgress = null;
         this.ensureHomesteadProgress();
@@ -225,6 +251,15 @@ class Game {
             } else if (code === 'KeyH') {
                 e.preventDefault();
                 this.playHorseSong(this.player);
+            } else if (code === 'KeyT') {
+                e.preventDefault();
+                this.toggleArrowType();
+            } else if (code === 'Digit3' && !this.isMultiplayer) {
+                e.preventDefault();
+                this.toggleEquipLaserSword(this.player);
+            } else if (code === 'KeyK') {
+                e.preventDefault();
+                this.toggleEquipLaserSword(this.player);
             }
 
             // PLAYER 2 CONTROLS (Left Screen in Multiplayer)
@@ -328,6 +363,7 @@ class Game {
         // Farm crop growth stages (wheat / carrot / pumpkin / sunflower)
         if (typeof this.updateCrops === 'function') this.updateCrops(dt);
         if (typeof this.updateHomestead === 'function') this.updateHomestead(dt);
+        if (typeof this.updateLateTemples === 'function') this.updateLateTemples(dt);
 
         // Dynamic BGM / boss HUD — either hero can trigger shared world cues in co-op
         const tx1 = Math.floor(this.player.x / TILE);
@@ -343,7 +379,9 @@ class Game {
             heroInWaterBoss(tx1, ty1) || heroInWaterBoss(tx2, ty2)
         );
         const inFinalBoss = !!(this.finalBoss && this.finalBoss.active && !this.homesteadProgress?.finalBossDefeated);
-        const inBossFight = (this.boss.active && !this.dungeonProgress.bossDefeated) || inFireBossRoom || inWaterBossRoom || inFinalBoss;
+        const inGorilla = !!(this.gorillaBoss && this.gorillaBoss.active && !this.dungeonProgress.jungleBossDefeated);
+        const inMummy = !!(this.mummyBoss && this.mummyBoss.active && !this.dungeonProgress.mummyBossDefeated);
+        const inBossFight = (this.boss.active && !this.dungeonProgress.bossDefeated) || inFireBossRoom || inWaterBossRoom || inFinalBoss || inGorilla || inMummy;
         const inVillage = (tx, ty) =>
             (tx >= 52 && tx <= 81 && ty >= 47 && ty <= 75) ||
             (tx >= 26 && tx <= 48 && ty >= 45 && ty <= 72);
@@ -357,6 +395,12 @@ class Game {
         } else if (inFinalBoss) {
             document.getElementById('boss-hud').classList.remove('hidden');
             this.updateBossHUD('👑 FINAL BOSS (40 HEARTS)', this.finalBoss.hp, this.finalBoss.maxHp);
+        } else if (inGorilla) {
+            document.getElementById('boss-hud').classList.remove('hidden');
+            this.updateBossHUD('🦍 JUNGLE GORILLA (30 HEARTS)', this.gorillaBoss.hp, this.gorillaBoss.maxHp);
+        } else if (inMummy) {
+            document.getElementById('boss-hud').classList.remove('hidden');
+            this.updateBossHUD(this.mummyBoss.shieldUp ? '🪦 PYRAMID MUMMY (SHIELD)' : '🪦 PYRAMID MUMMY (30 HEARTS)', this.mummyBoss.hp, this.mummyBoss.maxHp);
         } else if (!this.boss.active) {
             document.getElementById('boss-hud').classList.add('hidden');
         }
@@ -414,8 +458,11 @@ class Game {
                 continue;
             }
             if (p.fromPlayer) {
-                const hitRadius = p.projType === 'player_wave' ? 42 : 26;
-                const kind = p.projType === 'ice_arrow' ? 'ice_arrow' : 'arrow';
+                const hitRadius = p.projType === 'player_wave' ? 42 : (p.projType === 'laser_beam' ? 30 : 26);
+                const kind = p.projType === 'ice_arrow' ? 'ice_arrow'
+                    : p.projType === 'fire_arrow' ? 'fire_arrow'
+                    : p.projType === 'laser_beam' ? 'laser_beam'
+                    : 'arrow';
                 if (this.damageTargetsInRadius(p.x, p.y, hitRadius, p.dmg, true, this.player, kind)) {
                     if (p.projType !== 'player_wave') {
                         this.projectiles.splice(i, 1);
@@ -451,6 +498,14 @@ class Game {
                 e._spriteChasing = false;
                 e.deathTimer -= dt;
                 if (e.deathTimer <= 0) this.enemies.splice(ei, 1);
+                continue;
+            }
+
+            if (typeof this.tickEnemyStatuses === 'function') this.tickEnemyStatuses(e, dt);
+            if (e.dying) continue;
+            if (e.freezeTimer > 0) {
+                e._spriteMoving = false;
+                e._spriteChasing = false;
                 continue;
             }
 
@@ -587,7 +642,7 @@ class Game {
     }
 }
 
-Object.assign(Game.prototype, worldMethods, playerMethods, entityMethods, uiMethods, homesteadMethods);
+Object.assign(Game.prototype, worldMethods, playerMethods, entityMethods, uiMethods, homesteadMethods, lateTempleMethods);
 
 let game;
 

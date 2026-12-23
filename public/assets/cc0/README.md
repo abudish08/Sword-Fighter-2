@@ -42,4 +42,12 @@
   - `boss_temple2_idle_strip4.png` — cyan crystal sanctum guardian (Temple 2)
   - `boss_fire_idle_strip4.png` — living fireball elemental (Volcano)
   - `boss_water_idle_strip4.png` — abyssal water guardian (Water Temple)
+  - `boss_gorilla_idle_strip4.png` — jungle gorilla (Jungle Temple)
+  - `boss_mummy_idle_strip4.png` — pyramid mummy with staff and shield (Desert Pyramid)
 - Wired via `BOSS_SPRITES` / `drawBossSprite` with thematic aura layers; missing sheets fall back to tinted goblin/skeleton stand-ins.
+
+## `laser_sword.png`
+
+- **Source:** Original 16×16 HUD glyph authored for Sword Fighter 2
+- **License:** CC0 1.0
+- Palette matched to the other CC0 HUD glyphs. Used because the staged packs have no laser-sword icon.

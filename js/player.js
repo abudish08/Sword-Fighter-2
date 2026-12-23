@@ -33,13 +33,16 @@ export const playerMethods = {
           riding: false,
           weapon: 'wooden_sword', // 'wooden_sword' or 'iron_sword' (Regular sword slot)
           hasFireClaymore: false, // Separate slot!
-          activeMeleeSlot: 'sword', // 'sword' or 'fire_claymore'
+          activeMeleeSlot: 'sword', // 'sword', 'fire_claymore', or 'laser_sword'
           swordDamage: 5,
           hasShield: true,
           shielding: false,
           hasBow: false,
           hasIceTripleBow: false, // Shoots 3 ice arrows at a time!
           hasWaveLauncher: false, // Summons waves after beating Water Boss!
+          hasLaserSword: false,
+          hasFireArrows: false,
+          arrowType: 'normal', // 'normal' | 'ice' | 'fire'
           arrows: 0,
           attackTimer: 0,
           attackDuration: 0.28,
@@ -84,6 +87,9 @@ export const playerMethods = {
       this.player2.hasBow = this.player.hasBow;
       this.player2.hasIceTripleBow = this.player.hasIceTripleBow;
       this.player2.hasWaveLauncher = this.player.hasWaveLauncher;
+      this.player2.hasLaserSword = this.player.hasLaserSword;
+      this.player2.hasFireArrows = this.player.hasFireArrows;
+      this.player2.arrowType = this.player.arrowType;
       this.player2.hasDivingGear = this.player.hasDivingGear;
       this.player2.hasShield = true;
   },
@@ -119,6 +125,8 @@ export const playerMethods = {
       this.updateHUD();
       this.showToast(`🗡️ Equipped ${this.player.weapon === 'iron_sword' ? 'Iron Sword (10 DMG)' : 'Wooden Sword (5 DMG)'}!`);
   },
+
+  // toggleEquipLaserSword lives on lateTempleMethods
 
   equipAndSwingMainSword(actor = this.player) {
       actor.activeMeleeSlot = 'sword';
@@ -267,19 +275,20 @@ export const playerMethods = {
       }
       sfx.slash();
       const usingClaymore = actor.activeMeleeSlot === 'fire_claymore' && this.player.hasFireClaymore;
+      const usingLaser = actor.activeMeleeSlot === 'laser_sword' && this.player.hasLaserSword;
       // Fire Claymore deals 12 attack damage, has bigger range, and attacks slower!
-      actor.attackDuration = usingClaymore ? 0.44 : 0.26;
+      actor.attackDuration = usingClaymore ? 0.44 : (usingLaser ? 0.3 : 0.26);
       actor.attackTimer = actor.attackDuration;
-      actor.attackCooldown = usingClaymore ? 0.52 : 0.28;
+      actor.attackCooldown = usingClaymore ? 0.52 : (usingLaser ? 0.34 : 0.28);
 
       if (actor.stealthHidden) {
           actor.stealthHidden = false;
           actor.stealthExhausted = true;
       }
 
-      const dmg = usingClaymore ? 12 : (actor.weapon === 'iron_sword' ? 10 : 5);
+      const dmg = usingLaser ? 14 : (usingClaymore ? 12 : (actor.weapon === 'iron_sword' ? 10 : 5));
       actor.swordDamage = dmg;
-      const reach = usingClaymore ? 72 : (actor.weapon === 'iron_sword' ? 50 : 40);
+      const reach = usingClaymore ? 72 : (usingLaser ? 54 : (actor.weapon === 'iron_sword' ? 50 : 40));
       const hitRadius = usingClaymore ? 58 : 42;
       let hx = actor.x;
       let hy = actor.y;
@@ -288,7 +297,28 @@ export const playerMethods = {
       if (actor.dir === 'left') hx -= reach;
       if (actor.dir === 'right') hx += reach;
 
-      this.damageTargetsInRadius(hx, hy, hitRadius, dmg, false, actor, usingClaymore ? 'fire_claymore' : 'sword');
+      const kind = usingLaser ? 'laser_sword' : (usingClaymore ? 'fire_claymore' : 'sword');
+      this.damageTargetsInRadius(hx, hy, hitRadius, dmg, false, actor, kind);
+
+      if (usingLaser) {
+          let ang = 0;
+          if (actor.dir === 'right') ang = 0;
+          else if (actor.dir === 'down') ang = Math.PI / 2;
+          else if (actor.dir === 'left') ang = Math.PI;
+          else ang = -Math.PI / 2;
+          this.projectiles.push({
+              x: actor.x + Math.cos(ang) * 22,
+              y: actor.y + Math.sin(ang) * 22,
+              vx: Math.cos(ang) * 520,
+              vy: Math.sin(ang) * 520,
+              angle: ang,
+              dmg: 14,
+              fromPlayer: true,
+              projType: 'laser_beam',
+              life: 0.7
+          });
+          sfx.laser();
+      }
   },
 
   shootArrow(actor = this.player) {
@@ -303,8 +333,13 @@ export const playerMethods = {
       }
       if (actor.attackCooldown > 0) return;
 
-      const isIceTriple = this.player.hasIceTripleBow;
-      this.player.arrows = Math.max(0, this.player.arrows - (isIceTriple ? 3 : 1));
+      const arrowType = this.player.hasFireArrows
+          ? (this.player.arrowType === 'fire' ? 'fire' : 'ice')
+          : (this.player.hasIceTripleBow ? 'ice' : 'normal');
+      const isIceTriple = arrowType === 'ice' && this.player.hasIceTripleBow;
+      const isFireShot = arrowType === 'fire';
+      const triple = isIceTriple || (isFireShot && this.player.hasIceTripleBow);
+      this.player.arrows = Math.max(0, this.player.arrows - (triple ? 3 : 1));
       actor.bowAnimDuration = 0.28;
       actor.bowAnimTimer = actor.bowAnimDuration;
       actor.attackCooldown = 0.26;
@@ -336,7 +371,9 @@ export const playerMethods = {
       }
 
       const speed = 490;
-      const angles = isIceTriple ? [ang - 0.16, ang, ang + 0.16] : [ang];
+      const angles = triple ? [ang - 0.16, ang, ang + 0.16] : [ang];
+      const projType = isFireShot ? 'fire_arrow' : (isIceTriple || arrowType === 'ice' ? 'ice_arrow' : 'arrow');
+      const shotDmg = (projType === 'ice_arrow' || projType === 'fire_arrow') ? 8 : 5;
       for (const a of angles) {
           this.projectiles.push({
               x: actor.x + Math.cos(a) * 18,
@@ -344,9 +381,9 @@ export const playerMethods = {
               vx: Math.cos(a) * speed,
               vy: Math.sin(a) * speed,
               angle: a,
-              dmg: isIceTriple ? 1 : 5,
+              dmg: shotDmg,
               fromPlayer: true,
-              projType: isIceTriple ? 'ice_arrow' : 'arrow',
+              projType,
               life: 1.5
           });
       }
@@ -450,6 +487,9 @@ export const playerMethods = {
       let moveSpeed = actor.speed;
       if (actor.activeMeleeSlot === 'fire_claymore' && this.player.hasFireClaymore) {
           moveSpeed *= 0.72;
+      }
+      if (actor.activeMeleeSlot === 'laser_sword' && this.player.hasLaserSword) {
+          moveSpeed *= 0.92;
       }
       actor.onWater = currentTile === T_WATER;
       if (actor.onWater) {
@@ -723,8 +763,9 @@ export const playerMethods = {
           const startAng = baseRot - 1.15;
           const curAng = startAng + progress * 2.3;
           const usingClaymore = p.activeMeleeSlot === 'fire_claymore' && this.player.hasFireClaymore;
+          const usingLaser = p.activeMeleeSlot === 'laser_sword' && this.player.hasLaserSword;
           const isIron = p.weapon === 'iron_sword';
-          const bladeLen = usingClaymore ? 56 : (isIron ? 38 : 30);
+          const bladeLen = usingClaymore ? 56 : (usingLaser ? 42 : (isIron ? 38 : 30));
 
           ctx.save();
           ctx.rotate(curAng);
@@ -734,14 +775,18 @@ export const playerMethods = {
           // Pommel & Crossguard
           ctx.fillStyle = '#78350f';
           ctx.fillRect(12, -2, 6, 4);
-          ctx.fillStyle = '#facc15';
+          ctx.fillStyle = usingLaser ? '#7ee7ff' : '#facc15';
           ctx.fillRect(17, -9, 4, 18);
           // Cubic Blade
-          ctx.fillStyle = usingClaymore ? '#f97316' : (isIron ? '#e2e8f0' : '#b45309');
+          ctx.fillStyle = usingLaser ? '#7ee7ff' : (usingClaymore ? '#f97316' : (isIron ? '#e2e8f0' : '#b45309'));
           ctx.fillRect(21, usingClaymore ? -6 : -4, bladeLen, usingClaymore ? 12 : 8);
           if (usingClaymore) {
               ctx.fillStyle = '#facc15';
               ctx.fillRect(24, -3, bladeLen - 6, 6);
+          }
+          if (usingLaser) {
+              ctx.fillStyle = '#e8fbff';
+              ctx.fillRect(24, -2, bladeLen - 4, 4);
           }
           ctx.restore();
       }
@@ -754,7 +799,9 @@ export const playerMethods = {
           ctx.save();
           ctx.rotate(baseRot);
           // Stepped Blocky Bow Limbs
-          ctx.fillStyle = this.player.hasIceTripleBow ? '#38bdf8' : '#92400e';
+          const fireShot = this.player.hasFireArrows && this.player.arrowType === 'fire';
+          const iceShot = !fireShot && this.player.hasIceTripleBow;
+          ctx.fillStyle = fireShot ? '#f97316' : (iceShot ? '#38bdf8' : '#92400e');
           ctx.fillRect(14, -14, 4, 6);
           ctx.fillRect(17, -8, 4, 16);
           ctx.fillRect(14, 8, 4, 6);
@@ -762,7 +809,7 @@ export const playerMethods = {
           ctx.fillStyle = '#f8fafc';
           ctx.fillRect(13 - pullBack, -12, 2, 24);
           if (progress < 0.75) {
-              ctx.fillStyle = this.player.hasIceTripleBow ? '#38bdf8' : '#d97706';
+              ctx.fillStyle = fireShot ? '#fb923c' : (iceShot ? '#38bdf8' : '#d97706');
               ctx.fillRect(13 - pullBack, -2, 18, 4);
           }
           ctx.restore();

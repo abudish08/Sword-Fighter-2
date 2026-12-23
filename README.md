@@ -70,6 +70,8 @@ Installers / binaries land under `src-tauri/target/release/bundle/` (exact folde
 | Horse Song / Dismount | H          |
 | Equip Regular Sword | 1            |
 | Fire Claymore       | 2 or B       |
+| Laser Sword         | 3 or K       |
+| Switch Ice / Fire arrows | T       |
 | Wave Launcher       | V            |
 | Shield (hold)       | Shift        |
 | Inventory           | I            |
@@ -105,7 +107,9 @@ In 2P, Fire Claymore is **[B]** (not `2`, which is P2 pork). Inventory / quests 
 - Oakvale stable: buy a horse (800 coins), learn the Horse Song, ride 8× faster
 - House builder: bring Bram to old houses, then cook, buy fences/bed/chest, and fast travel home
 - Super-rare Diamond Apples from bosses (+3 hearts)
-- Final boss after every temple; beating him halves shop prices
+- Final boss after every temple; beating him halves shop prices and grants the Laser Sword (14 DMG + a 14 DMG beam)
+- After the final boss: Jungle Temple (snakes, gorilla) and Desert Pyramid (mummy). Gorilla win gives +1 heart; Oakvale celebrates and gives Fire Arrows. Switch Ice/Fire with [T]
+- Laser Sword [3] / [K] is the only way to break the mummy’s ancient shield
 - 4 save slots (stored in browser localStorage)
 - Split-screen multiplayer
 - Hybrid audio: Kenney / artisticdude **CC0** samples + richer Web Audio chiptune BGM (Settings mute toggles still work)

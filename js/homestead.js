@@ -871,10 +871,15 @@ export const homesteadMethods = {
         this.player.coins += 200 * mult;
         this.player.maxHp += 1.0 * mult;
         this.player.hp = this.player.maxHp;
+        this.player.hasLaserSword = true;
+        this.player.activeMeleeSlot = 'laser_sword';
+        if (typeof this.ensureLateGameUnlocks === 'function') this.ensureLateGameUnlocks();
+        if (typeof this.openLateTempleGates === 'function') this.openLateTempleGates();
         this.syncPlayer2Equipment();
         this.player2.hp = this.player2.maxHp;
+        this.player2.activeMeleeSlot = 'laser_sword';
         sfx.unlock();
-        this.showToast(`🏆 FINAL BOSS DEFEATED! Shop prices are now half — a horse costs ${this.shopPrice(HORSE_PRICE)} coins. +${200 * mult} coins!`);
+        this.showToast(`🏆 FINAL BOSS DEFEATED! Laser Sword earned (14 DMG + 14 beam). Jungle Temple and Desert Pyramid are open. Shop prices are now half — a horse costs ${this.shopPrice(HORSE_PRICE)} coins. +${200 * mult} coins!`);
         this.saveCurrentWorld();
         this.updateHUD();
         this.updateQuestTracker();

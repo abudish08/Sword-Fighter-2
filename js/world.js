@@ -28,6 +28,9 @@ export const T_LAVA = 12;
 export const T_FIRE_FLOOR = 13;
 export const T_SUB_FLOOR = 14;
 export const T_WATER_TEMPLE_FLOOR = 15;
+export const T_JUNGLE_FLOOR = 16;
+export const T_DESERT_SAND = 17;
+export const T_PYRAMID_FLOOR = 18;
 
 export const worldMethods = {
   /**
@@ -875,6 +878,7 @@ export const worldMethods = {
       });
 
       if (typeof this.setupHomesteadWorld === 'function') this.setupHomesteadWorld();
+      if (typeof this.setupLateTemplesWorld === 'function') this.setupLateTemplesWorld();
   },
 
   drawMinimap() {
@@ -947,6 +951,8 @@ export const worldMethods = {
       if (ty <= 18 && tx >= 83 && tx <= 101) return "👹 Temple 1 Boss Chamber";
       if (ty <= 44 && tx >= 73 && tx <= 111) return "🏛️ Temple 1: Ancient Dungeon";
       if (tx >= 86 && tx <= 108 && ty >= 86 && ty <= 94) return "👑 Final Boss Lair";
+      if (tx >= 168 && tx <= 198 && ty >= 70 && ty <= 94) return "🌴 Jungle Temple";
+      if (tx >= 48 && tx <= 72 && ty >= 5 && ty <= 42) return "🏜️ Desert Pyramid";
       if (tx >= 52 && tx <= 81 && ty >= 47 && ty <= 82) return "🏘️ Oakvale Village";
       if (tx >= 104 && tx <= 124 && ty >= 64 && ty <= 82) return "🎣 Crystal Fishing Lake";
       return "🟦 500,000x500,000 Pixel World";
@@ -1127,7 +1133,7 @@ export const worldMethods = {
                           ctx.fillRect(px + 4, py + 34, 6, 6);
                       }
                   }
-              } else if (t === T_DUNGEON_FLOOR || t === T_TEMPLE2_FLOOR || t === T_FIRE_FLOOR || t === T_WATER_TEMPLE_FLOOR || t === T_SUB_FLOOR) {
+              } else if (t === T_DUNGEON_FLOOR || t === T_TEMPLE2_FLOOR || t === T_FIRE_FLOOR || t === T_WATER_TEMPLE_FLOOR || t === T_SUB_FLOOR || t === T_JUNGLE_FLOOR || t === T_PYRAMID_FLOOR) {
                   let tiled = false;
                   if (t === T_TEMPLE2_FLOOR || t === T_WATER_TEMPLE_FLOOR) {
                       tiled = assets.drawTile(ctx, 'temple', px, py, TILE, x + y);
@@ -1135,6 +1141,10 @@ export const worldMethods = {
                       tiled = assets.drawTile(ctx, 'fireFloor', px, py, TILE, x + y);
                   } else if (t === T_SUB_FLOOR) {
                       tiled = assets.drawTile(ctx, 'subFloor', px, py, TILE);
+                  } else if (t === T_JUNGLE_FLOOR) {
+                      tiled = assets.drawTile(ctx, 'grassA', px, py, TILE, x + y);
+                  } else if (t === T_PYRAMID_FLOOR) {
+                      tiled = assets.drawTile(ctx, 'sand', px, py, TILE, x + y);
                   } else {
                       tiled = assets.drawTile(ctx, 'dungeon', px, py, TILE, x + y);
                   }
@@ -1145,6 +1155,10 @@ export const worldMethods = {
                           ctx.fillStyle = ((x + y) % 2 === 0) ? '#450a0a' : '#2a0606';
                       } else if (t === T_SUB_FLOOR) {
                           ctx.fillStyle = ((x + y) % 2 === 0) ? '#334155' : '#1e293b';
+                      } else if (t === T_JUNGLE_FLOOR) {
+                          ctx.fillStyle = ((x + y) % 2 === 0) ? '#1f6b3a' : '#185530';
+                      } else if (t === T_PYRAMID_FLOOR) {
+                          ctx.fillStyle = ((x + y) % 2 === 0) ? '#d6b36a' : '#c4a05a';
                       } else {
                           ctx.fillStyle = ((x + y) % 2 === 0) ? '#1e293b' : '#0f172a';
                       }
@@ -1158,6 +1172,17 @@ export const worldMethods = {
                   }
                   if (t === T_FIRE_FLOOR && h > 0.9) {
                       assets.drawEnvDeco(ctx, 'fire', px, py, TILE, Math.floor(h2 * 4));
+                  }
+                  if (t === T_JUNGLE_FLOOR && h > 0.82) {
+                      assets.drawEnvDeco(ctx, 'mushroom', px, py, TILE, 0);
+                  }
+              } else if (t === T_DESERT_SAND) {
+                  if (!assets.drawTile(ctx, 'sand', px, py, TILE, x + y)) {
+                      ctx.fillStyle = ((x + y) % 2 === 0) ? '#e8d48b' : '#dcc57a';
+                      ctx.fillRect(px, py, TILE, TILE);
+                  }
+                  if (h > 0.84) {
+                      assets.drawEnvDeco(ctx, 'rock', px, py, TILE, Math.floor(h2 * 4));
                   }
               } else if (t === T_VOLCANO_ROCK) {
                   if (!assets.drawTile(ctx, 'volcano', px, py, TILE, x + y)) {
@@ -1432,6 +1457,7 @@ export const worldMethods = {
 
       // 8b. Houses, horse, and final boss (Sunnyside stamps; procedural if a sheet is missing)
       if (typeof this.drawHomestead === 'function') this.drawHomestead(ctx);
+      if (typeof this.drawLateTemples === 'function') this.drawLateTemples(ctx);
 
       // 9. Render Both Players in World
       this.drawPlayerInWorld(ctx, this.player);
@@ -1462,9 +1488,16 @@ export const worldMethods = {
               ctx.fillRect(-20, -6, 40, 6);
           } else {
               ctx.rotate(p.angle || 0);
-              ctx.fillStyle = p.projType === 'ice_arrow' ? '#38bdf8' : '#d97706';
+              if (p.projType === 'laser_beam') {
+                  ctx.fillStyle = '#7ee7ff';
+                  ctx.fillRect(-18, -3, 36, 6);
+                  ctx.fillStyle = '#e8fbff';
+                  ctx.fillRect(-10, -1, 22, 2);
+              } else {
+              ctx.fillStyle = p.projType === 'ice_arrow' ? '#38bdf8' : (p.projType === 'fire_arrow' ? '#f97316' : '#d97706');
               ctx.fillRect(-12, -2, 22, 4);
-              ctx.fillStyle = p.projType === 'ice_arrow' ? '#e0f2fe' : '#e2e8f0';
+              ctx.fillStyle = p.projType === 'ice_arrow' ? '#e0f2fe' : (p.projType === 'fire_arrow' ? '#ffedd5' : '#e2e8f0');
+              }
               ctx.fillRect(10, -4, 6, 8);
               ctx.fillStyle = '#f8fafc';
               ctx.fillRect(-14, -4, 5, 8);

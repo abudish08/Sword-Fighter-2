@@ -386,6 +386,8 @@ export const CURATED_ASSETS = [
     { key: 'boss_temple2_idle', url: assetUrl('public/assets/cc0/boss_temple2_idle_strip4.png'), frames: 4 },
     { key: 'boss_fire_idle', url: assetUrl('public/assets/cc0/boss_fire_idle_strip4.png'), frames: 4 },
     { key: 'boss_water_idle', url: assetUrl('public/assets/cc0/boss_water_idle_strip4.png'), frames: 4 },
+    { key: 'boss_gorilla_idle', url: assetUrl('public/assets/cc0/boss_gorilla_idle_strip4.png'), frames: 4 },
+    { key: 'boss_mummy_idle', url: assetUrl('public/assets/cc0/boss_mummy_idle_strip4.png'), frames: 4 },
 
     // World
     { key: 'tileset_16', url: `${ASSET_ROOT}/Tileset/spr_tileset_sunnysideworld_16px.png` },
@@ -481,6 +483,7 @@ export const CURATED_ASSETS = [
     // CC0 HUD glyphs (Sunnyside/Kenney packs have no true bow or shield icon)
     { key: 'cc0_bow', url: assetUrl('public/assets/cc0/bow.png') },
     { key: 'cc0_shield', url: assetUrl('public/assets/cc0/shield.png') },
+    { key: 'cc0_laser_sword', url: assetUrl('public/assets/cc0/laser_sword.png') },
 ];
 
 /**
@@ -491,6 +494,7 @@ export const CURATED_ASSETS = [
 export const UI_ICONS = {
     sword: 'ui_sword',
     claymore: 'ui_axe',          // closest Sunnyside tool glyph
+    laser: 'cc0_laser_sword',
     bow: 'cc0_bow',
     shield: 'cc0_shield',
     wave: 'ui_water',
@@ -685,6 +689,24 @@ export const BOSS_SPRITES = {
         fallbackTint: '#0369a1',
         scale: 1.75,
         aura: 'water',
+    },
+    gorilla: {
+        idle: 'boss_gorilla_idle',
+        walk: 'boss_gorilla_idle',
+        fallbackIdle: 'goblin_idle',
+        fallbackWalk: 'goblin_walk',
+        fallbackTint: '#6b3f24',
+        scale: 1.85,
+        aura: 'glint',
+    },
+    mummy: {
+        idle: 'boss_mummy_idle',
+        walk: 'boss_mummy_idle',
+        fallbackIdle: 'skeleton_idle',
+        fallbackWalk: 'skeleton_walk',
+        fallbackTint: '#e8d7b0',
+        scale: 1.8,
+        aura: 'glint',
     },
 };
 
