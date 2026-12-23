@@ -769,24 +769,30 @@ export const playerMethods = {
 
           ctx.save();
           ctx.rotate(curAng);
-          // Extended hero arm
-          ctx.fillStyle = p.tunicColor || '#16a34a';
-          ctx.fillRect(6, -3, 9, 6);
-          // Pommel & Crossguard
-          ctx.fillStyle = '#78350f';
-          ctx.fillRect(12, -2, 6, 4);
-          ctx.fillStyle = usingLaser ? '#7ee7ff' : '#facc15';
-          ctx.fillRect(17, -9, 4, 18);
-          // Cubic Blade
-          ctx.fillStyle = usingLaser ? '#7ee7ff' : (usingClaymore ? '#f97316' : (isIron ? '#e2e8f0' : '#b45309'));
-          ctx.fillRect(21, usingClaymore ? -6 : -4, bladeLen, usingClaymore ? 12 : 8);
-          if (usingClaymore) {
-              ctx.fillStyle = '#facc15';
-              ctx.fillRect(24, -3, bladeLen - 6, 6);
-          }
-          if (usingLaser) {
-              ctx.fillStyle = '#e8fbff';
-              ctx.fillRect(24, -2, bladeLen - 4, 4);
+          const laserImg = usingLaser ? assets.getImage('cc0_laser_sword') : null;
+          if (laserImg) {
+              ctx.drawImage(laserImg, 8, -22, 40, 40);
+              assets.drawGlint(ctx, 36, -4, 0);
+          } else {
+              // Extended hero arm
+              ctx.fillStyle = p.tunicColor || '#16a34a';
+              ctx.fillRect(6, -3, 9, 6);
+              // Pommel & Crossguard
+              ctx.fillStyle = '#78350f';
+              ctx.fillRect(12, -2, 6, 4);
+              ctx.fillStyle = usingLaser ? '#7ee7ff' : '#facc15';
+              ctx.fillRect(17, -9, 4, 18);
+              // Cubic Blade
+              ctx.fillStyle = usingLaser ? '#7ee7ff' : (usingClaymore ? '#f97316' : (isIron ? '#e2e8f0' : '#b45309'));
+              ctx.fillRect(21, usingClaymore ? -6 : -4, bladeLen, usingClaymore ? 12 : 8);
+              if (usingClaymore) {
+                  ctx.fillStyle = '#facc15';
+                  ctx.fillRect(24, -3, bladeLen - 6, 6);
+              }
+              if (usingLaser) {
+                  ctx.fillStyle = '#e8fbff';
+                  ctx.fillRect(24, -2, bladeLen - 4, 4);
+              }
           }
           ctx.restore();
       }
@@ -800,17 +806,24 @@ export const playerMethods = {
           ctx.rotate(baseRot);
           // Stepped Blocky Bow Limbs
           const fireShot = this.player.hasFireArrows && this.player.arrowType === 'fire';
-          const iceShot = !fireShot && this.player.hasIceTripleBow;
-          ctx.fillStyle = fireShot ? '#f97316' : (iceShot ? '#38bdf8' : '#92400e');
-          ctx.fillRect(14, -14, 4, 6);
-          ctx.fillRect(17, -8, 4, 16);
-          ctx.fillRect(14, 8, 4, 6);
-          // Bowstring
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(13 - pullBack, -12, 2, 24);
-          if (progress < 0.75) {
-              ctx.fillStyle = fireShot ? '#fb923c' : (iceShot ? '#38bdf8' : '#d97706');
-              ctx.fillRect(13 - pullBack, -2, 18, 4);
+          const iceShot = !fireShot && (this.player.hasIceTripleBow || (this.player.hasFireArrows && this.player.arrowType === 'ice'));
+          const bowImg = assets.getImage('cc0_bow');
+          const arrowImg = fireShot ? assets.getImage('cc0_fire_arrow') : (iceShot ? assets.getImage('cc0_ice_arrow') : null);
+          if (bowImg) {
+              ctx.drawImage(bowImg, 8, -16, 28, 28);
+              if (arrowImg && progress < 0.75) ctx.drawImage(arrowImg, 10 - pullBack, -12, 22, 22);
+          } else {
+              ctx.fillStyle = fireShot ? '#f97316' : (iceShot ? '#38bdf8' : '#92400e');
+              ctx.fillRect(14, -14, 4, 6);
+              ctx.fillRect(17, -8, 4, 16);
+              ctx.fillRect(14, 8, 4, 6);
+              // Bowstring
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(13 - pullBack, -12, 2, 24);
+              if (progress < 0.75) {
+                  ctx.fillStyle = fireShot ? '#fb923c' : (iceShot ? '#38bdf8' : '#d97706');
+                  ctx.fillRect(13 - pullBack, -2, 18, 4);
+              }
           }
           ctx.restore();
       }

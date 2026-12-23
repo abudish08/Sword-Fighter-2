@@ -119,7 +119,7 @@ In 2P, Fire Claymore is **[B]** (not `2`, which is P2 pork). Inventory / quests 
 
 Pack files live in `public/assets/sunnyside/`. On boot, `js/assets.js` loads a **curated slice** (see `CURATED_ASSETS`) with a progress bar. Missing images do not block play — draws fall back to the original blocky Canvas path.
 
-**Currently sprite-backed:** Human hero action set, Goblin→blob & Skeleton→snake, animals/NPCs/boss stand-ins, horse (CC0 idle/walk/ridden strips), Oakvale/temple/ocean/volcano tiles + plant/foam/fire/glint/coracle deco, HUD tools (sword/rod/water/basket/…), Kenney CC0 chrome icons (gear/music/audio/save/home).
+**Currently sprite-backed:** Human hero action set, Goblin→blob & Skeleton→snake, animals/NPCs/boss stand-ins, horse (CC0 idle/walk/ridden strips), jungle/pyramid moss and sandstone tiles, forest canopy on jungle walls, temple snakes / gorilla / mummy strips, laser sword and fire/ice arrow icons, Oakvale/temple/ocean/volcano tiles + plant/foam/fire/glint/coracle deco, HUD tools (sword/rod/water/basket/…), Kenney CC0 chrome icons (gear/music/audio/save/home).
 
 **Still procedural / emoji gaps:** lava magma fill (no lava cell — fire VFX overlays it), diving outfit, most older village building roofs, true bow/shield glyphs (emoji kept), pork chop / golden apple (crop/egg stand-ins). Player houses, the Oakvale stable front, fences, beds, and chests use Sunnyside tileset pieces and crates. The horse uses original CC0 strips under `public/assets/cc0/` (idle, walk, ridden) because the staged packs have no horse; the block drawing is only the fallback if those sheets fail to load.
 

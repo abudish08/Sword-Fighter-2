@@ -704,8 +704,13 @@ export const entityMethods = {
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.fillRect(-12, 13, 24, 5);
 
+      // Jungle / pyramid snakes use the horse-palette strip. Other snakes keep the skeleton stand-in.
+      const templeSnake = e.type === 'snake'
+          && ((e.x >= 168 * TILE && e.x <= 200 * TILE && e.y >= 68 * TILE && e.y <= 96 * TILE)
+              || (e.x >= 42 * TILE && e.x <= 74 * TILE && e.y >= 2 * TILE && e.y <= 46 * TILE));
+      const snakeDrawn = templeSnake && assets.drawTempleSnake(ctx, e);
       // Goblin → blob, Skeleton → snake when sheets are loaded.
-      if (assets.drawEnemySprite(ctx, e)) {
+      if (snakeDrawn || assets.drawEnemySprite(ctx, e)) {
           if (e.freezeTimer > 0) {
               ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
               ctx.fillRect(-16, -18, 32, 32);

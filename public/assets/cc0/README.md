@@ -34,7 +34,7 @@
 
 ## Boss idle strips (`boss_*_idle_strip4.png`)
 
-- **Source:** Original 4-frame (48×48) idle strips authored for Sword Fighter 2
+- **Source:** Original idle strips authored for Sword Fighter 2
 - **License:** CC0 1.0
 - Sunnyside World V2.1 ships Goblin + Skeleton + Human only — no dedicated boss sheets.
 - Files:
@@ -42,12 +42,24 @@
   - `boss_temple2_idle_strip4.png` — cyan crystal sanctum guardian (Temple 2)
   - `boss_fire_idle_strip4.png` — living fireball elemental (Volcano)
   - `boss_water_idle_strip4.png` — abyssal water guardian (Water Temple)
-  - `boss_gorilla_idle_strip4.png` — jungle gorilla (Jungle Temple)
-  - `boss_mummy_idle_strip4.png` — pyramid mummy with staff and shield (Desert Pyramid)
-- Wired via `BOSS_SPRITES` / `drawBossSprite` with thematic aura layers; missing sheets fall back to tinted goblin/skeleton stand-ins.
+  - `boss_gorilla_idle_strip4.png` — jungle gorilla, 32×32, horse outline `#262b44`
+  - `boss_mummy_idle_strip4.png` — pyramid mummy with staff, 32×32, same outline
+- Wired via `BOSS_SPRITES` / `drawBossSprite` with thematic aura layers; missing sheets fall back to tinted goblin/skeleton stand-ins, then the old block drawing.
+
+## `snake_strip4.png`
+
+- **Source:** Original 4-frame 32×32 snake strip for the jungle temple and desert pyramid
+- **License:** CC0 1.0
+- Sunnyside has no snake sheet. Palette and outline match the horse strips. Overworld snakes still use the skeleton stand-in. Missing strip falls back to that stand-in, then the old block snake.
 
 ## `laser_sword.png`
 
-- **Source:** Original 16×16 HUD glyph authored for Sword Fighter 2
+- **Source:** Sunnyside `UI/sword.png` with the steel blade recolored cyan
+- **License:** CC0 1.0 (derived glyph; Sunnyside sword remains under the pack license)
+- Used for the Laser Sword HUD slot and the in-hand swing. Missing icon falls back to the old block blade.
+
+## `fire_arrow.png` / `ice_arrow.png`
+
+- **Source:** Original 16×16 arrow glyphs in the horse/Sunnyside outline
 - **License:** CC0 1.0
-- Palette matched to the other CC0 HUD glyphs. Used because the staged packs have no laser-sword icon.
+- Shown on the bow slot and on flying fire/ice arrows. Missing icons fall back to the old colored rectangles.

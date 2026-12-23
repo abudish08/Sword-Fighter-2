@@ -1,8 +1,8 @@
 /**
  * Jungle temple, desert pyramid, laser sword, and fire arrows.
  * Unlocks after the final boss. Mixed onto Game like the other method bags.
- * Art: Sunnyside tiles plus original CC0 strips when the pack has no gorilla or mummy.
- * Procedural fillRect is only the fallback when a sheet fails to load.
+ * Art: Sunnyside tiles, forest canopy, tools, and human-matched outline strips
+ * when the pack has no gorilla, mummy, or snake. Block drawing is only the load-failure fallback.
  */
 
 import { sfx, assets } from './assets.js';
@@ -756,11 +756,14 @@ export const lateTempleMethods = {
         if (g && g.active && !this.dungeonProgress.jungleBossDefeated) {
             if (g.state === 'jump_windup' || g.state === 'airborne' || g.state === 'landing') {
                 ctx.save();
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-                ctx.fillRect(Math.floor(g.shadowX - 22), Math.floor(g.shadowY + 8), 44, 12);
-                ctx.strokeStyle = '#facc15';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(Math.floor(g.shadowX - 22), Math.floor(g.shadowY + 8), 44, 12);
+                const sx = Math.floor(g.shadowX);
+                const sy = Math.floor(g.shadowY);
+                ctx.fillStyle = 'rgba(38, 43, 68, 0.62)';
+                ctx.fillRect(sx - 22, sy + 8, 44, 12);
+                ctx.fillRect(sx - 14, sy + 4, 28, 20);
+                ctx.fillStyle = 'rgba(38, 43, 68, 0.32)';
+                ctx.fillRect(sx - 28, sy + 12, 56, 8);
+                assets.drawGlint(ctx, sx, sy + 10, 1);
                 ctx.restore();
             }
             ctx.save();
@@ -791,19 +794,32 @@ export const lateTempleMethods = {
             ctx.translate(Math.floor(m.x), Math.floor(m.y));
             if (m.state === 'staff_windup' || m.state === 'staff_swing') {
                 ctx.save();
-                ctx.rotate(m.staffAngle);
-                ctx.fillStyle = m.state === 'staff_swing' ? '#e2b34a' : 'rgba(226,179,74,0.45)';
-                ctx.fillRect(16, -4, 64, 8);
-                ctx.fillStyle = '#fde68a';
-                ctx.fillRect(74, -10, 14, 20);
+                ctx.rotate(m.staffAngle || 0);
+                const rod = assets.getImage('ui_rod');
+                if (rod) {
+                    ctx.globalAlpha = m.state === 'staff_swing' ? 1 : 0.7;
+                    ctx.drawImage(rod, 18, -16, 36, 36);
+                    assets.drawGlint(ctx, 52, 0, 0);
+                } else {
+                    ctx.fillStyle = m.state === 'staff_swing' ? '#e2b34a' : 'rgba(226,179,74,0.45)';
+                    ctx.fillRect(16, -4, 64, 8);
+                    ctx.fillStyle = '#fde68a';
+                    ctx.fillRect(74, -10, 14, 20);
+                }
                 ctx.restore();
             }
             if (m.shieldUp) {
-                ctx.fillStyle = 'rgba(226, 179, 74, 0.35)';
-                ctx.fillRect(-28, -36, 56, 56);
-                ctx.strokeStyle = '#e2b34a';
-                ctx.lineWidth = 3;
-                ctx.strokeRect(-28, -36, 56, 56);
+                const shield = assets.getImage('cc0_shield');
+                if (shield) {
+                    ctx.drawImage(shield, -22, -28, 44, 44);
+                    assets.drawGlint(ctx, 0, -8, 1);
+                } else {
+                    ctx.fillStyle = 'rgba(226, 179, 74, 0.35)';
+                    ctx.fillRect(-28, -36, 56, 56);
+                    ctx.strokeStyle = '#e2b34a';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(-28, -36, 56, 56);
+                }
             }
             const flash = m.invuln > 0 && Math.floor(performance.now() / 50) % 2 === 0;
             if (!flash && assets.drawBossSprite(ctx, 'mummy', m)) {

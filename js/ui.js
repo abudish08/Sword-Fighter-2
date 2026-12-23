@@ -1380,8 +1380,15 @@ export const uiMethods = {
               document.getElementById('ui-hud-bow').textContent = this.player.arrowType === 'fire' ? 'Fire Bow' : 'Ice Bow';
               const bowLbl = document.getElementById('bow-status');
               if (bowLbl) bowLbl.textContent = this.isMultiplayer ? 'P1:[P] P2:[E] · [T] Ice/Fire' : '[P] Shoot · [T] Ice/Fire';
+              const bowIcon = document.querySelector('[data-ui-icon="bow"]');
+              const arrowKey = this.player.arrowType === 'fire' ? 'cc0_fire_arrow' : 'cc0_ice_arrow';
+              const arrowImg = assets.getImage(arrowKey);
+              if (bowIcon && arrowImg) bowIcon.src = arrowImg.src;
           } else if (this.player.hasIceTripleBow) {
               document.getElementById('ui-hud-bow').textContent = 'Ice Bow (3x)';
+              const bowIcon = document.querySelector('[data-ui-icon="bow"]');
+              const iceImg = assets.getImage('cc0_ice_arrow');
+              if (bowIcon && iceImg) bowIcon.src = iceImg.src;
           }
       }
 
