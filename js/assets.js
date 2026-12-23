@@ -386,9 +386,14 @@ export const CURATED_ASSETS = [
     { key: 'boss_temple2_idle', url: assetUrl('public/assets/cc0/boss_temple2_idle_strip4.png'), frames: 4 },
     { key: 'boss_fire_idle', url: assetUrl('public/assets/cc0/boss_fire_idle_strip4.png'), frames: 4 },
     { key: 'boss_water_idle', url: assetUrl('public/assets/cc0/boss_water_idle_strip4.png'), frames: 4 },
+    { key: 'boss_gorilla_idle', url: assetUrl('public/assets/cc0/boss_gorilla_idle_strip4.png'), frames: 4 },
+    { key: 'boss_mummy_idle', url: assetUrl('public/assets/cc0/boss_mummy_idle_strip4.png'), frames: 4 },
+    // Jungle snakes — no snake sheet in Sunnyside; strip uses the horse outline and palette.
+    { key: 'snake_strip', url: assetUrl('public/assets/cc0/snake_strip4.png'), frames: 4 },
 
     // World
     { key: 'tileset_16', url: `${ASSET_ROOT}/Tileset/spr_tileset_sunnysideworld_16px.png` },
+    { key: 'tileset_forest', url: `${ASSET_ROOT}/Tileset/spr_tileset_sunnysideworld_forest_32px.png` },
     { key: 'tree_deco', url: `${ASSET_ROOT}/Elements/Plants/spr_deco_tree_01_strip4.png`, frames: 4 },
     { key: 'tree_deco_b', url: `${ASSET_ROOT}/Elements/Plants/spr_deco_tree_02_strip4.png`, frames: 4 },
     { key: 'mushroom_red', url: `${ASSET_ROOT}/Elements/Plants/spr_deco_mushroom_red_01_strip4.png`, frames: 4 },
@@ -481,6 +486,9 @@ export const CURATED_ASSETS = [
     // CC0 HUD glyphs (Sunnyside/Kenney packs have no true bow or shield icon)
     { key: 'cc0_bow', url: assetUrl('public/assets/cc0/bow.png') },
     { key: 'cc0_shield', url: assetUrl('public/assets/cc0/shield.png') },
+    { key: 'cc0_laser_sword', url: assetUrl('public/assets/cc0/laser_sword.png') },
+    { key: 'cc0_fire_arrow', url: assetUrl('public/assets/cc0/fire_arrow.png') },
+    { key: 'cc0_ice_arrow', url: assetUrl('public/assets/cc0/ice_arrow.png') },
 ];
 
 /**
@@ -491,7 +499,10 @@ export const CURATED_ASSETS = [
 export const UI_ICONS = {
     sword: 'ui_sword',
     claymore: 'ui_axe',          // closest Sunnyside tool glyph
+    laser: 'cc0_laser_sword',
     bow: 'cc0_bow',
+    fireArrow: 'cc0_fire_arrow',
+    iceArrow: 'cc0_ice_arrow',
     shield: 'cc0_shield',
     wave: 'ui_water',
     rod: 'ui_rod',
@@ -577,6 +588,10 @@ export const TILE_ATLAS = {
     volcano: { col: 11, row: 4 },
     volcanoB: { col: 12, row: 7 },     // warm dirt / ash
     subFloor: { col: 8, row: 2 },
+    jungleMoss: { col: 14, row: 4 },   // darker Sunnyside moss, distinct from meadow grass
+    jungleMossB: { col: 16, row: 4 },
+    pyramidStone: { col: 9, row: 7 },  // speckled sandstone
+    pyramidStoneB: { col: 10, row: 7 },
     // Soft deco cells (may include transparent pixels) — draw smaller via drawEnvDeco
     foamA: { col: 3, row: 18 },
     foamB: { col: 4, row: 18 },
@@ -597,6 +612,8 @@ export const TILE_VARIANTS = {
     volcano: ['volcano', 'volcanoB'],
     foamA: ['foamA', 'foamB'],
     bushA: ['bushA', 'bushB', 'bushC', 'bushD'],
+    jungleMoss: ['jungleMoss', 'jungleMossB', 'jungleMoss', 'jungleMossB'],
+    pyramidStone: ['pyramidStone', 'pyramidStoneB'],
 };
 
 /** Enemy type → Sunnyside character sheet keys. */
@@ -685,6 +702,24 @@ export const BOSS_SPRITES = {
         fallbackTint: '#0369a1',
         scale: 1.75,
         aura: 'water',
+    },
+    gorilla: {
+        idle: 'boss_gorilla_idle',
+        walk: 'boss_gorilla_idle',
+        fallbackIdle: 'goblin_idle',
+        fallbackWalk: 'goblin_walk',
+        fallbackTint: '#6b3f24',
+        scale: 1.85,
+        aura: 'glint',
+    },
+    mummy: {
+        idle: 'boss_mummy_idle',
+        walk: 'boss_mummy_idle',
+        fallbackIdle: 'skeleton_idle',
+        fallbackWalk: 'skeleton_walk',
+        fallbackTint: '#e8d7b0',
+        scale: 1.8,
+        aura: 'glint',
     },
 };
 
@@ -1061,6 +1096,31 @@ export class AssetLoader {
         const ts = 16;
         ctx.drawImage(img, col * ts, row * ts, ts, ts, dx, dy, size, size);
         return true;
+    }
+
+    /** Sunnyside forest canopy stamp for jungle temple walls. */
+    drawForestCanopy(ctx, dx, dy, size, variant = 0) {
+        const img = this.getImage('tileset_forest');
+        if (!img) return false;
+        const cols = [0, 1, 2, 8];
+        const col = cols[Math.abs(variant | 0) % cols.length];
+        const row = Math.abs(variant | 0) % 2;
+        const ts = 32;
+        ctx.drawImage(img, col * ts, row * ts, ts, ts, dx - 4, dy - 14, size + 8, size + 10);
+        return true;
+    }
+
+    /** Temple snake strip. Missing sheet → false so the old snake drawing can stand in. */
+    drawTempleSnake(ctx, e) {
+        if (!this.has('snake_strip')) return false;
+        const frames = this.getMeta('snake_strip')?.frames || 4;
+        const frame = Math.floor(e.animPhase || 0) % frames;
+        const flipX = Math.cos(e.dirAngle || 0) < 0;
+        return this.drawCroppedStrip(ctx, 'snake_strip', frame, 0, 0, flipX, {
+            targetH: 28,
+            maxW: 42,
+            footPad: 14,
+        });
     }
 
     /**

@@ -150,6 +150,18 @@
                 </div>
             </button>
 
+            <!-- Laser Sword Slot (Final Boss reward) -->
+            <button onclick="game.toggleEquipLaserSword(game.player)" id="slot-laser-sword" class="flex items-center gap-1.5 bg-slate-900 border-2 border-slate-700 opacity-55 px-2 py-1 transition" title="Press [3] (1P) or [K] to equip the Laser Sword (14 DMG + 14 beam)">
+                <span class="text-lg inline-flex items-center justify-center w-5 h-5">
+                    <img data-ui-icon="laser" alt="" class="hidden w-5 h-5 image-pixelated" style="image-rendering:pixelated" />
+                    <span data-ui-emoji="laser">⚡</span>
+                </span>
+                <div class="leading-tight text-left">
+                    <div class="text-xs font-bold text-cyan-300">Laser Sword [3]</div>
+                    <div id="laser-sword-label" class="text-[11px] text-slate-400">Locked (Final Boss)</div>
+                </div>
+            </button>
+
             <!-- Separate Fire Claymore Slot (Does NOT replace Iron Sword!) -->
             <button onclick="game.toggleEquipFireClaymore(game.player)" id="slot-fire-claymore" class="flex items-center gap-1.5 bg-slate-900 border-2 border-slate-700 opacity-55 px-2 py-1 transition" title="Press [2] (1P) or [B] to equip/unequip the Giant Fire Claymore (12 DMG, Slow, Huge Reach)">
                 <span class="text-lg inline-flex items-center justify-center w-5 h-5">
@@ -579,6 +591,8 @@
                         <div class="pt-2 space-y-1.5 border-t border-slate-700">
                             <button onclick="game.equipRegularSword()" class="hd-btn-secondary w-full py-1 text-xs">🗡️ Equip Regular Sword [1]</button>
                             <button onclick="game.toggleEquipFireClaymore(game.player)" class="hd-btn w-full py-1 text-xs">🔥 Equip Fire Claymore Slot [2]</button>
+                            <button onclick="game.toggleEquipLaserSword(game.player)" class="hd-btn w-full py-1 text-xs">⚡ Equip Laser Sword [3]</button>
+                            <button onclick="game.toggleArrowType()" class="hd-btn w-full py-1 text-xs">🏹 Switch Ice / Fire Arrows [T]</button>
                         </div>
                     </div>
                     <!-- Food, Fish & Flowers -->

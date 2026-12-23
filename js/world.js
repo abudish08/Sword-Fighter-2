@@ -28,6 +28,9 @@ export const T_LAVA = 12;
 export const T_FIRE_FLOOR = 13;
 export const T_SUB_FLOOR = 14;
 export const T_WATER_TEMPLE_FLOOR = 15;
+export const T_JUNGLE_FLOOR = 16;
+export const T_DESERT_SAND = 17;
+export const T_PYRAMID_FLOOR = 18;
 
 export const worldMethods = {
   /**
@@ -875,6 +878,7 @@ export const worldMethods = {
       });
 
       if (typeof this.setupHomesteadWorld === 'function') this.setupHomesteadWorld();
+      if (typeof this.setupLateTemplesWorld === 'function') this.setupLateTemplesWorld();
   },
 
   drawMinimap() {
@@ -947,6 +951,8 @@ export const worldMethods = {
       if (ty <= 18 && tx >= 83 && tx <= 101) return "👹 Temple 1 Boss Chamber";
       if (ty <= 44 && tx >= 73 && tx <= 111) return "🏛️ Temple 1: Ancient Dungeon";
       if (tx >= 86 && tx <= 108 && ty >= 86 && ty <= 94) return "👑 Final Boss Lair";
+      if (tx >= 168 && tx <= 198 && ty >= 70 && ty <= 94) return "🌴 Jungle Temple";
+      if (tx >= 48 && tx <= 72 && ty >= 5 && ty <= 42) return "🏜️ Desert Pyramid";
       if (tx >= 52 && tx <= 81 && ty >= 47 && ty <= 82) return "🏘️ Oakvale Village";
       if (tx >= 104 && tx <= 124 && ty >= 64 && ty <= 82) return "🎣 Crystal Fishing Lake";
       return "🟦 500,000x500,000 Pixel World";
@@ -1127,7 +1133,14 @@ export const worldMethods = {
                           ctx.fillRect(px + 4, py + 34, 6, 6);
                       }
                   }
-              } else if (t === T_DUNGEON_FLOOR || t === T_TEMPLE2_FLOOR || t === T_FIRE_FLOOR || t === T_WATER_TEMPLE_FLOOR || t === T_SUB_FLOOR) {
+                  const jungleWall = x >= 168 && x <= 198 && y >= 70 && y <= 94;
+                  const pyramidWall = x >= 48 && x <= 72 && y >= 4 && y <= 42;
+                  if (jungleWall) {
+                      assets.drawForestCanopy(ctx, px, py, TILE, x * 3 + y);
+                  } else if (pyramidWall && h > 0.55) {
+                      assets.drawEnvDeco(ctx, 'rock', px, py - 2, TILE, Math.floor(h2 * 4));
+                  }
+              } else if (t === T_DUNGEON_FLOOR || t === T_TEMPLE2_FLOOR || t === T_FIRE_FLOOR || t === T_WATER_TEMPLE_FLOOR || t === T_SUB_FLOOR || t === T_JUNGLE_FLOOR || t === T_PYRAMID_FLOOR) {
                   let tiled = false;
                   if (t === T_TEMPLE2_FLOOR || t === T_WATER_TEMPLE_FLOOR) {
                       tiled = assets.drawTile(ctx, 'temple', px, py, TILE, x + y);
@@ -1135,6 +1148,10 @@ export const worldMethods = {
                       tiled = assets.drawTile(ctx, 'fireFloor', px, py, TILE, x + y);
                   } else if (t === T_SUB_FLOOR) {
                       tiled = assets.drawTile(ctx, 'subFloor', px, py, TILE);
+                  } else if (t === T_JUNGLE_FLOOR) {
+                      tiled = assets.drawTile(ctx, 'jungleMoss', px, py, TILE, x + y);
+                  } else if (t === T_PYRAMID_FLOOR) {
+                      tiled = assets.drawTile(ctx, 'pyramidStone', px, py, TILE, x + y);
                   } else {
                       tiled = assets.drawTile(ctx, 'dungeon', px, py, TILE, x + y);
                   }
@@ -1145,6 +1162,10 @@ export const worldMethods = {
                           ctx.fillStyle = ((x + y) % 2 === 0) ? '#450a0a' : '#2a0606';
                       } else if (t === T_SUB_FLOOR) {
                           ctx.fillStyle = ((x + y) % 2 === 0) ? '#334155' : '#1e293b';
+                      } else if (t === T_JUNGLE_FLOOR) {
+                          ctx.fillStyle = ((x + y) % 2 === 0) ? '#1f6b3a' : '#185530';
+                      } else if (t === T_PYRAMID_FLOOR) {
+                          ctx.fillStyle = ((x + y) % 2 === 0) ? '#d6b36a' : '#c4a05a';
                       } else {
                           ctx.fillStyle = ((x + y) % 2 === 0) ? '#1e293b' : '#0f172a';
                       }
@@ -1158,6 +1179,22 @@ export const worldMethods = {
                   }
                   if (t === T_FIRE_FLOOR && h > 0.9) {
                       assets.drawEnvDeco(ctx, 'fire', px, py, TILE, Math.floor(h2 * 4));
+                  }
+                  if (t === T_JUNGLE_FLOOR && h > 0.93) {
+                      assets.drawEnvDeco(ctx, 'tree', px, py, TILE, Math.floor(h2 * 4));
+                  } else if (t === T_JUNGLE_FLOOR && h > 0.78) {
+                      assets.drawEnvDeco(ctx, 'mushroom', px, py, TILE, Math.floor(h2 * 2));
+                  }
+                  if (t === T_PYRAMID_FLOOR && h > 0.9) {
+                      assets.drawEnvDeco(ctx, 'rock', px, py, TILE, Math.floor(h2 * 4));
+                  }
+              } else if (t === T_DESERT_SAND) {
+                  if (!assets.drawTile(ctx, 'sand', px, py, TILE, x + y)) {
+                      ctx.fillStyle = ((x + y) % 2 === 0) ? '#e8d48b' : '#dcc57a';
+                      ctx.fillRect(px, py, TILE, TILE);
+                  }
+                  if (h > 0.84) {
+                      assets.drawEnvDeco(ctx, 'rock', px, py, TILE, Math.floor(h2 * 4));
                   }
               } else if (t === T_VOLCANO_ROCK) {
                   if (!assets.drawTile(ctx, 'volcano', px, py, TILE, x + y)) {
@@ -1337,17 +1374,35 @@ export const worldMethods = {
               ctx.fillRect(ox + 10, oy + 13, 24, 2);
               ctx.fillRect(ox + 10, oy + 18, 20, 2);
           } else if (obj.type === 'suspicious_statue' || obj.type === 'suspicious_pot' || obj.type === 'altar') {
-              ctx.fillStyle = obj.type === 'altar' ? '#7c3aed' : '#94a3b8';
-              ctx.fillRect(ox + 8, oy + 8, 28, 28);
-              ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
-              ctx.strokeRect(ox + 8, oy + 8, 28, 28);
-              ctx.fillStyle = '#facc15';
-              ctx.fillRect(ox + 16, oy + 16, 12, 12);
+              const lateTablet = obj.id && (String(obj.id).startsWith('jungle_pillar') || String(obj.id).startsWith('pyramid_pillar'));
+              const stamped = lateTablet && assets.drawTilesetRect(ctx, 704, 18, 16, 110, ox + 12, oy - 6, 22, 50);
+              if (stamped) {
+                  if (String(obj.id).startsWith('jungle_')) assets.drawUiIcon(ctx, 'ui_plant', ox + 14, oy + 8, 16);
+                  else assets.drawGlint(ctx, ox + 22, oy + 10, 1);
+              } else {
+                  ctx.fillStyle = obj.type === 'altar' ? '#7c3aed' : '#94a3b8';
+                  ctx.fillRect(ox + 8, oy + 8, 28, 28);
+                  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+                  ctx.strokeRect(ox + 8, oy + 8, 28, 28);
+                  ctx.fillStyle = '#facc15';
+                  ctx.fillRect(ox + 16, oy + 16, 12, 12);
+              }
           } else if (obj.type === 'door' && !obj.opened) {
-              ctx.fillStyle = '#7f1d1d';
-              ctx.fillRect(ox - TILE, oy, TILE * 3, TILE);
-              ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
-              ctx.strokeRect(ox - TILE + 2, oy + 2, TILE * 3 - 4, TILE - 4);
+              const lateDoor = obj.id && (String(obj.id).startsWith('jungle_') || String(obj.id).startsWith('pyramid_'));
+              let doorDrawn = false;
+              if (lateDoor) {
+                  const floorKey = String(obj.id).startsWith('jungle_') ? 'jungleMoss' : 'pyramidStone';
+                  doorDrawn = assets.drawTile(ctx, 'wood', ox - TILE, oy, TILE)
+                      && assets.drawTile(ctx, floorKey, ox, oy, TILE)
+                      && assets.drawTile(ctx, 'wood', ox + TILE, oy, TILE);
+                  if (doorDrawn) assets.drawTilesetRect(ctx, 704, 18, 16, 48, ox + 14, oy + 2, 16, 36);
+              }
+              if (!doorDrawn) {
+                  ctx.fillStyle = '#7f1d1d';
+                  ctx.fillRect(ox - TILE, oy, TILE * 3, TILE);
+                  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+                  ctx.strokeRect(ox - TILE + 2, oy + 2, TILE * 3 - 4, TILE - 4);
+              }
           } else if (obj.type === 'wheat' || obj.type === 'crop') {
               const stage = obj.stage ?? (obj.harvested ? 0 : 5);
               const kind = obj.cropKind || 'wheat';
@@ -1432,6 +1487,7 @@ export const worldMethods = {
 
       // 8b. Houses, horse, and final boss (Sunnyside stamps; procedural if a sheet is missing)
       if (typeof this.drawHomestead === 'function') this.drawHomestead(ctx);
+      if (typeof this.drawLateTemples === 'function') this.drawLateTemples(ctx);
 
       // 9. Render Both Players in World
       this.drawPlayerInWorld(ctx, this.player);
@@ -1462,12 +1518,27 @@ export const worldMethods = {
               ctx.fillRect(-20, -6, 40, 6);
           } else {
               ctx.rotate(p.angle || 0);
-              ctx.fillStyle = p.projType === 'ice_arrow' ? '#38bdf8' : '#d97706';
-              ctx.fillRect(-12, -2, 22, 4);
-              ctx.fillStyle = p.projType === 'ice_arrow' ? '#e0f2fe' : '#e2e8f0';
-              ctx.fillRect(10, -4, 6, 8);
-              ctx.fillStyle = '#f8fafc';
-              ctx.fillRect(-14, -4, 5, 8);
+              if (p.projType === 'laser_beam') {
+                  const beamed = assets.drawImage(ctx, 'cc0_laser_sword', -8, -14, 36, 28);
+                  ctx.fillStyle = '#7ee7ff';
+                  ctx.fillRect(-22, -2, 44, 4);
+                  ctx.fillStyle = '#e8fbff';
+                  ctx.fillRect(-16, -1, 30, 2);
+                  if (beamed) assets.drawGlint(ctx, 16, 0, 0);
+              } else {
+                  const arrowKey = p.projType === 'fire_arrow' ? 'cc0_fire_arrow' : (p.projType === 'ice_arrow' ? 'cc0_ice_arrow' : null);
+                  const arrowDrawn = arrowKey && assets.drawImage(ctx, arrowKey, -14, -14, 28, 28);
+                  if (arrowDrawn && p.projType === 'fire_arrow') assets.drawEnvDeco(ctx, 'fire', -18, -20, 28, 0);
+                  if (arrowDrawn && p.projType === 'ice_arrow') assets.drawGlint(ctx, 8, -2, 1);
+                  if (!arrowDrawn) {
+                      ctx.fillStyle = p.projType === 'ice_arrow' ? '#38bdf8' : (p.projType === 'fire_arrow' ? '#f97316' : '#d97706');
+                      ctx.fillRect(-12, -2, 22, 4);
+                      ctx.fillStyle = p.projType === 'ice_arrow' ? '#e0f2fe' : (p.projType === 'fire_arrow' ? '#ffedd5' : '#e2e8f0');
+                      ctx.fillRect(10, -4, 6, 8);
+                      ctx.fillStyle = '#f8fafc';
+                      ctx.fillRect(-14, -4, 5, 8);
+                  }
+              }
           }
           ctx.restore();
       }

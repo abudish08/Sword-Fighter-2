@@ -372,6 +372,7 @@ export const uiMethods = {
           if (!this.player.fish || typeof this.player.fish !== 'object') {
               this.player.fish = { salmon: 0, silver_fish: 0, trout: 0, bull_eye: 0 };
           }
+          if (!this.player.arrowType) this.player.arrowType = this.player.hasIceTripleBow ? 'ice' : 'normal';
           this.player.swordDamage = this.player.weapon === 'iron_sword' ? 10 : 5;
           this.player.hasShield = true;
           this.syncPlayer2Equipment();
@@ -386,6 +387,7 @@ export const uiMethods = {
               Object.assign(this.quests, data.quests);
           }
           this.initWorld();
+          if (typeof this.ensureLateGameUnlocks === 'function') this.ensureLateGameUnlocks();
           this.camStates = {};
           this.particles = [];
           this.screenFlashes = { P1: 0, P2: 0 };
@@ -1023,7 +1025,8 @@ export const uiMethods = {
           document.getElementById('inv-weapons-list').innerHTML = `
               <div>🗡️ <strong>Slot [1] Sword:</strong> ${this.player.weapon === 'iron_sword' ? 'Iron Sword (10 DMG)' : 'Wooden Sword (5 DMG)'} ${this.player.activeMeleeSlot === 'sword' ? '<span class="text-emerald-400">[EQUIPPED]</span>' : ''}</div>
               <div>🔥 <strong>Slot [2] Claymore:</strong> ${this.player.hasFireClaymore ? 'Fire Claymore (12 DMG, Slow, Huge Reach)' : 'Locked (Volcano Boss)'} ${this.player.activeMeleeSlot === 'fire_claymore' ? '<span class="text-orange-400">[EQUIPPED]</span>' : ''}</div>
-              <div>🏹 <strong>Bow:</strong> ${this.player.hasIceTripleBow ? '❄️ Triple-Shot Ice Bow (' + this.player.arrows + ' Arrows)' : (this.player.hasBow ? 'Bow (' + this.player.arrows + ' Arrows)' : 'Locked')}</div>
+              <div>⚡ <strong>Slot [3] Laser Sword:</strong> ${this.player.hasLaserSword ? 'Laser Sword (14 DMG + 14 beam)' : 'Locked (Final Boss)'} ${this.player.activeMeleeSlot === 'laser_sword' ? '<span class="text-cyan-300">[EQUIPPED]</span>' : ''}</div>
+              <div>🏹 <strong>Bow:</strong> ${this.player.hasFireArrows ? ((this.player.arrowType === 'fire' ? '🔥 Fire' : '❄️ Ice') + ' Arrows (' + this.player.arrows + ') · [T] switch') : (this.player.hasIceTripleBow ? '❄️ Triple-Shot Ice Bow (' + this.player.arrows + ' Arrows)' : (this.player.hasBow ? 'Bow (' + this.player.arrows + ' Arrows)' : 'Locked'))}</div>
               <div>🌊 <strong>Wave Launcher [V]:</strong> ${this.player.hasWaveLauncher ? 'Unlocked (Summons Waves)' : 'Locked (Water Boss)'}</div>
               <div class="pt-1 text-amber-300 font-bold">🪙 Total Coins: ${this.player.coins}</div>
           `;
@@ -1373,8 +1376,29 @@ export const uiMethods = {
           const bowSlot = document.getElementById('slot-bow');
           bowSlot.classList.remove('opacity-60', 'border-slate-600');
           bowSlot.classList.add('border-emerald-400');
-          if (this.player.hasIceTripleBow) {
+          if (this.player.hasFireArrows) {
+              document.getElementById('ui-hud-bow').textContent = this.player.arrowType === 'fire' ? 'Fire Bow' : 'Ice Bow';
+              const bowLbl = document.getElementById('bow-status');
+              if (bowLbl) bowLbl.textContent = this.isMultiplayer ? 'P1:[P] P2:[E] · [T] Ice/Fire' : '[P] Shoot · [T] Ice/Fire';
+              const bowIcon = document.querySelector('[data-ui-icon="bow"]');
+              const arrowKey = this.player.arrowType === 'fire' ? 'cc0_fire_arrow' : 'cc0_ice_arrow';
+              const arrowImg = assets.getImage(arrowKey);
+              if (bowIcon && arrowImg) bowIcon.src = arrowImg.src;
+          } else if (this.player.hasIceTripleBow) {
               document.getElementById('ui-hud-bow').textContent = 'Ice Bow (3x)';
+              const bowIcon = document.querySelector('[data-ui-icon="bow"]');
+              const iceImg = assets.getImage('cc0_ice_arrow');
+              if (bowIcon && iceImg) bowIcon.src = iceImg.src;
+          }
+      }
+
+      const laserSlot = document.getElementById('slot-laser-sword');
+      const laserLbl = document.getElementById('laser-sword-label');
+      if (laserSlot) {
+          if (this.player.hasLaserSword) {
+              laserSlot.classList.remove('opacity-55', 'border-slate-700');
+              laserSlot.style.borderColor = this.player.activeMeleeSlot === 'laser_sword' ? '#7ee7ff' : '#64748b';
+              if (laserLbl) laserLbl.textContent = this.player.activeMeleeSlot === 'laser_sword' ? 'EQUIPPED (14+14)' : 'Ready (14+14)';
           }
       }
 
@@ -1405,6 +1429,9 @@ export const uiMethods = {
           <div class="${p.fireBossDefeated ? 'line-through text-emerald-400' : 'text-orange-300'}">• East Volcano: 4 Obsidian Pillars & Fire Boss</div>
           <div class="${p.waterBossDefeated ? 'line-through text-emerald-400' : 'text-cyan-300'}">• West Ocean: Submarine & Water Boss</div>
           <div class="${this.homesteadProgress?.finalBossDefeated ? 'line-through text-emerald-400' : (this.allTemplesComplete?.() ? 'text-rose-300' : 'text-slate-400')}">• Final Boss: after all temples (south of meadow)</div>
+          <div class="${p.jungleBossDefeated ? 'line-through text-emerald-400' : (this.homesteadProgress?.finalBossDefeated ? 'text-lime-300' : 'text-slate-400')}">• Jungle Temple: after Final Boss (south of volcano) · Gorilla</div>
+          <div class="${p.mummyBossDefeated ? 'line-through text-emerald-400' : (this.homesteadProgress?.finalBossDefeated ? 'text-amber-200' : 'text-slate-400')}">• Desert Pyramid: after Final Boss (north of Oakvale) · Mummy</div>
+          <div class="${p.jungleCelebrationDone ? 'line-through text-emerald-400' : (p.jungleBossDefeated ? 'text-orange-300' : 'text-slate-400')}">• Oakvale celebration: Fire Arrows after the gorilla · [T] switch</div>
           <div class="border-t border-slate-700 my-1 pt-1 text-amber-300 font-bold">🏘️ VILLAGE QUESTS [J]</div>
           <div class="${this.homesteadProgress?.horseOwned ? 'line-through text-emerald-400' : 'text-slate-200'}">• Buy a horse at the Oakvale stable (${this.shopPrice?.(800) ?? 800}🪙) · [H] song</div>
           ${Object.values(this.quests).map(q => `

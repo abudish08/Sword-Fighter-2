@@ -35,8 +35,9 @@ export const entityMethods = {
   },
 
   spawnHitImpact(x, y, attackKind = 'sword') {
-      const color = attackKind === 'fire_claymore' ? '#f97316'
+      const color = attackKind === 'fire_claymore' || attackKind === 'fire_arrow' ? '#f97316'
           : attackKind === 'ice_arrow' ? '#7dd3fc'
+          : attackKind === 'laser_sword' || attackKind === 'laser_beam' ? '#7ee7ff'
           : attackKind === 'arrow' ? '#fbbf24'
           : '#fda4af';
       this.spawnParticles(x, y, { count: 9, color, speed: 170, life: 0.38, size: 3 });
@@ -150,7 +151,10 @@ export const entityMethods = {
           dying: false,
           deathTimer: 0,
           deathDuration: 0.55,
-          animPhase: Math.random() * 10
+          animPhase: Math.random() * 10,
+          freezeTimer: 0,
+          burnTimer: 0,
+          burnTick: 0
       });
   },
 
@@ -179,8 +183,9 @@ export const entityMethods = {
       for (let i = this.enemies.length - 1; i >= 0; i--) {
           const e = this.enemies[i];
           if (Math.hypot(e.x - hx, e.y - hy) <= radius) {
-              const actualDmg = attackKind === 'ice_arrow' ? 8 : dmg;
+              const actualDmg = (attackKind === 'ice_arrow' || attackKind === 'fire_arrow') ? 8 : dmg;
               e.hp -= actualDmg;
+              if (typeof this.applyArrowStatus === 'function') this.applyArrowStatus(e, attackKind);
               e.hurtDuration = 0.4;
               e.hurtTimer = e.hurtDuration;
               sfx.hit();
@@ -279,7 +284,7 @@ export const entityMethods = {
       // 5. Volcano Giant Fireball Boss (25 Hearts! Attacking with a sword burns the player! Use Ice Arrows!)
       if (this.fireBoss.active && !this.dungeonProgress.fireBossDefeated) {
           if (Math.hypot(this.fireBoss.x - hx, this.fireBoss.y - hy) <= radius + 36) {
-              if (!isArrow) {
+              if (!isArrow && attackKind !== 'laser_beam') {
                   // Trying to attack the Giant Fireball Boss with your sword damages you!
                   this.damagePlayer(0.5, "Attacked Fire Boss With Sword!", attacker);
                   this.showToast("🔥 OUCH! Attacking the Giant Fireball Boss with a sword burns you! Use the Triple-Shot Ice Bow [P / E]!");
@@ -290,6 +295,7 @@ export const entityMethods = {
                   this.fireBoss.invuln = 0.12;
                   sfx.hit();
                   punchFrom(this.fireBoss.x, this.fireBoss.y, 6);
+                  if (typeof this.applyArrowStatus === 'function') this.applyArrowStatus(this.fireBoss, attackKind);
                   this.addFloatingText(this.fireBoss.x, this.fireBoss.y - 34, `❄️ ICE HIT! (${this.fireBoss.hp}/25❤️)`, "#38bdf8");
                   this.updateBossHUD('🔥 GIANT FIREBALL BOSS', this.fireBoss.hp, this.fireBoss.maxHp);
                   if (this.fireBoss.hp <= 0) {
@@ -331,6 +337,13 @@ export const entityMethods = {
       // 7. Final Boss
       if (typeof this.damageFinalBoss === 'function') {
           if (this.damageFinalBoss(hx, hy, radius, isArrow, attacker)) {
+              return true;
+          }
+      }
+
+      // 8. Jungle gorilla / pyramid mummy
+      if (typeof this.damageLateBosses === 'function') {
+          if (this.damageLateBosses(hx, hy, radius, dmg, isArrow, attacker, attackKind)) {
               return true;
           }
       }
@@ -691,8 +704,21 @@ export const entityMethods = {
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.fillRect(-12, 13, 24, 5);
 
+      // Jungle / pyramid snakes use the horse-palette strip. Other snakes keep the skeleton stand-in.
+      const templeSnake = e.type === 'snake'
+          && ((e.x >= 168 * TILE && e.x <= 200 * TILE && e.y >= 68 * TILE && e.y <= 96 * TILE)
+              || (e.x >= 42 * TILE && e.x <= 74 * TILE && e.y >= 2 * TILE && e.y <= 46 * TILE));
+      const snakeDrawn = templeSnake && assets.drawTempleSnake(ctx, e);
       // Goblin → blob, Skeleton → snake when sheets are loaded.
-      if (assets.drawEnemySprite(ctx, e)) {
+      if (snakeDrawn || assets.drawEnemySprite(ctx, e)) {
+          if (e.freezeTimer > 0) {
+              ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+              ctx.fillRect(-16, -18, 32, 32);
+          }
+          if (e.burnTimer > 0) {
+              ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
+              ctx.fillRect(-16, -18, 32, 32);
+          }
           if (e.hp < e.maxHp) {
               ctx.fillStyle = '#0f172a';
               ctx.fillRect(-14, -20, 28, 4);
